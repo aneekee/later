@@ -6,6 +6,7 @@ import {
   CheckNoteAccessServiceDto,
   CreateNoteServiceDto,
   DeleteNoteServiceDto,
+  GetNotesServiceDto,
   SetNoteTierServiceDto,
 } from './notes.types';
 import { NOTE_SELECT, mapToNoteEntity } from './notes.utils';
@@ -22,6 +23,22 @@ export class NotesService {
     if (!note) {
       throw new ForbiddenException("You don't have access to this note");
     }
+  }
+
+  /**
+   * Returns the user's notes in the requested order, each once.
+   * Ids that don't exist or belong to another user are skipped
+   */
+  async getNotes(dto: GetNotesServiceDto) {
+    const notes = await this.prismaService.note.findMany({
+      where: { id: { in: dto.ids }, userId: dto.userId },
+      select: NOTE_SELECT,
+    });
+    const noteById = new Map(notes.map((n) => [n.id, n]));
+
+    return [...new Set(dto.ids)]
+      .flatMap((id) => noteById.get(id) ?? [])
+      .map(mapToNoteEntity);
   }
 
   /**

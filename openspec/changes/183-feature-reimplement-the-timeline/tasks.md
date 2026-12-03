@@ -11,18 +11,19 @@ Run the groups in order, one commit each. They can't run in parallel: group 2 ne
 
 ## 1. API: the three new routes
 
-- [ ] 1.1 `packages/types/src/feed.ts` and `notes.ts`: add the types from design.md, and keep the old ones for now. Verify with `pnpm check-types`.
-- [ ] 1.2 `apps/api/src/notes/` (`notes.dto.ts`, `notes.constants.ts`, `notes.types.ts`, `notes.service.ts`, `notes.controller.ts`): add `GET v1/notes?ids=` (design.md Decisions 2 and 4). Verify with curl:
+- [x] 1.1 `packages/types/src/feed.ts` and `notes.ts`: add the types from design.md, and keep the old ones for now. Verify with `pnpm check-types`.
+  - Note: `pnpm check-types` runs no tasks (no package defines the script), so `tsc` was run directly in `packages/types`, `apps/api` and `apps/web`.
+- [x] 1.2 `apps/api/src/notes/` (`notes.dto.ts`, `notes.constants.ts`, `notes.types.ts`, `notes.service.ts`, `notes.controller.ts`): add `GET v1/notes?ids=` (design.md Decisions 2 and 4). Verify with curl:
   - order is kept, and a repeated id returns once;
   - missing and foreign ids are skipped, down to an empty list;
   - 50 ids give 200; 51, `ids=` and no `ids` give 400 with the spec's messages; no cookie gives 401;
   - `seen_at` is the same before and after, and every item has a tier and no rating.
-- [ ] 1.3 `apps/api/src/feed/` (`feed.service.ts`, `feed.controller.ts`): add `GET v1/feed/notes/order`, reusing `buildFeedWhereSql` and `buildFeedOrderSql` without a limit. Verify with curl for U25 and U0, and with no cookie (401). Set `seen_at` and `tier` in the local database to check each rotation scenario, including a note with no tier. `seen_at` must not change.
-- [ ] 1.4 `apps/api/src/feed/` (`feed.dto.ts`, `feed.types.ts`, `feed.service.ts`, `feed.controller.ts`): add `POST v1/feed/notes/seen`, responding 200. Verify with curl and the database:
+- [x] 1.3 `apps/api/src/feed/` (`feed.service.ts`, `feed.controller.ts`): add `GET v1/feed/notes/order`, reusing `buildFeedWhereSql` and `buildFeedOrderSql` without a limit. Verify with curl for U25 and U0, and with no cookie (401). Set `seen_at` and `tier` in the local database to check each rotation scenario, including a note with no tier. `seen_at` must not change.
+- [x] 1.4 `apps/api/src/feed/` (`feed.dto.ts`, `feed.types.ts`, `feed.service.ts`, `feed.controller.ts`): add `POST v1/feed/notes/seen`, responding 200. Verify with curl and the database:
   - own notes get a new `seen_at`; a foreign note doesn't change;
   - 50 ids give 200; 51, `[]`, `{}` and an extra field give 400 with the spec's messages; no cookie gives 401;
   - after marking S notes, a D note seen 1 day ago is listed before them.
-- [ ] 1.5 Run the gate, and check that Swagger (`/api/docs`) shows all three routes.
+- [x] 1.5 Run the gate, and check that Swagger (`/api/docs`) shows all three routes.
 
 ## 2. Web: one list per visit
 

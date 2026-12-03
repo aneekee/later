@@ -1,6 +1,14 @@
-import { CreateNoteRequestBody, SetNoteTierRequestBody } from '@later/types';
-import { ApiProperty } from '@nestjs/swagger';
 import {
+  CreateNoteRequestBody,
+  GetNotesQueryParams,
+  SetNoteTierRequestBody,
+} from '@later/types';
+import { ApiProperty } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsEnum,
   IsNotEmpty,
   IsString,
@@ -10,7 +18,28 @@ import {
 
 import { NoteTier } from 'generated/prisma/client';
 
-import { NOTE_MAX_LENGTH } from './notes.constants';
+import { NOTE_IDS_MAX_COUNT, NOTE_MAX_LENGTH } from './notes.constants';
+
+export class GetNotesDto implements GetNotesQueryParams {
+  @ApiProperty({
+    type: String,
+    example: 'id1,id2',
+    description: `Comma-separated note ids, 1 to ${String(NOTE_IDS_MAX_COUNT)}`,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string'
+      ? value
+          .split(',')
+          .map((id) => id.trim())
+          .filter(Boolean)
+      : value,
+  )
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(NOTE_IDS_MAX_COUNT)
+  @IsString({ each: true })
+  ids: string[] = [];
+}
 
 export class CreateNoteDto implements CreateNoteRequestBody {
   @ApiProperty({
