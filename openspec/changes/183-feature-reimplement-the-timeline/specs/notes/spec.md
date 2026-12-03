@@ -42,7 +42,7 @@ Loading notes by id SHALL skip ids that don't exist or belong to another user.
 
 ### Requirement: Loading notes limits the ids
 
-Loading notes by id SHALL accept 1 to 50 ids per request and reject any other number with 400.
+Loading notes by id SHALL accept 1 to 50 ids per request and reject any other number with 400. It SHALL also reject an id that holds a null character with 400.
 
 #### Scenario: Limit reached
 
@@ -60,6 +60,12 @@ Loading notes by id SHALL accept 1 to 50 ids per request and reject any other nu
 - **WHEN** a user calls `GET /api/v1/notes?ids=` or `GET /api/v1/notes`
 - **THEN** the response status is 400
 - **AND** the response message contains `"ids must contain at least 1 elements"`
+
+#### Scenario: Null character
+
+- **WHEN** a user calls `GET /api/v1/notes?ids=n1,%00`
+- **THEN** the response status is 400
+- **AND** the response message contains `"ids must not contain null characters"`
 
 ## MODIFIED Requirements
 

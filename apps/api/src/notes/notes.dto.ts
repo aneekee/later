@@ -14,11 +14,16 @@ import {
   IsString,
   Matches,
   MaxLength,
+  NotContains,
 } from 'class-validator';
 
 import { NoteTier } from 'generated/prisma/client';
 
-import { NOTE_IDS_MAX_COUNT, NOTE_MAX_LENGTH } from './notes.constants';
+import {
+  NOTE_IDS_MAX_COUNT,
+  NOTE_MAX_LENGTH,
+  NULL_CHARACTER,
+} from './notes.constants';
 
 export class GetNotesDto implements GetNotesQueryParams {
   @ApiProperty({
@@ -38,6 +43,10 @@ export class GetNotesDto implements GetNotesQueryParams {
   @ArrayMinSize(1)
   @ArrayMaxSize(NOTE_IDS_MAX_COUNT)
   @IsString({ each: true })
+  @NotContains(NULL_CHARACTER, {
+    each: true,
+    message: 'ids must not contain null characters',
+  })
   ids: string[] = [];
 }
 

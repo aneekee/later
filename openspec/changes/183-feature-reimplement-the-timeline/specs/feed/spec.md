@@ -51,7 +51,7 @@ Marking notes as seen SHALL skip ids that don't exist or belong to another user.
 
 ### Requirement: Marking limits the ids
 
-Marking notes as seen SHALL accept 1 to 50 ids per request. It SHALL reject any other number, and any other field, with 400 and change no note.
+Marking notes as seen SHALL accept 1 to 50 ids per request. It SHALL reject any other number, an id that holds a null character, and any other field, with 400 and change no note.
 
 #### Scenario: Limit reached
 
@@ -67,6 +67,11 @@ Marking notes as seen SHALL accept 1 to 50 ids per request. It SHALL reject any 
 
 - **WHEN** a user sends `{ "ids": [] }` or `{}`
 - **THEN** the response status is 400 and the message contains `"ids must contain at least 1 elements"`
+
+#### Scenario: Null character
+
+- **WHEN** a user sends `{ "ids": ["n1", "\u0000"] }`
+- **THEN** the response status is 400, the message contains `"ids must not contain null characters"`, and `n1` isn't marked
 
 #### Scenario: Unknown field
 
