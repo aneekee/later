@@ -27,26 +27,28 @@ Run the groups in order, one commit each. They can't run in parallel: group 2 ne
 
 ## 2. Web: one list per visit
 
-- [ ] 2.1 `features/feed/api/feed.api.ts` and `features/feed/types/feed.types.ts`: replace `feed` with `feedOrder`, `feedNotes` and `markNotesSeen` (design.md Decisions 3 and 5). In the same task, update `features/notes/api/notes.api.ts` to patch `feedNotes` and lower `total` on a delete. Verify with `pnpm --filter web exec tsc -b` after 2.4.
-- [ ] 2.2 `features/feed/utils/feed.utils.ts`: remove `dedupeKeepLast` and `toFeedRound`, and make `removeFeedItem` remove items only. Verify with the same type check.
-- [ ] 2.3 `features/feed/hooks/useFeedScrollCounter.ts`, `components/FeedScrollCounter.tsx` and `components/FeedNoteInput.tsx`: remove rounds, the served count and the created-note count. The total comes from `feedOrder`. Verify with the same type check.
-- [ ] 2.4 `components/FeedContainer.tsx`, `FeedSentinel.tsx` and `FeedEnd.tsx`: use the two queries, add "Start over", and observe the sentinel again after each page (design.md Decisions 6 and 7). Verify with `pnpm --filter web exec tsc -b`.
-- [ ] 2.5 Check loading in the browser at 375×812 and 1280×640, reading the network tab:
+- [x] 2.1 `features/feed/api/feed.api.ts` and `features/feed/types/feed.types.ts`: replace `feed` with `feedOrder`, `feedNotes` and `markNotesSeen` (design.md Decisions 3 and 5). In the same task, update `features/notes/api/notes.api.ts` to patch `feedNotes` and lower `total` on a delete. Verify with `pnpm --filter web exec tsc -b` after 2.4.
+- [x] 2.2 `features/feed/utils/feed.utils.ts`: remove `dedupeKeepLast` and `toFeedRound`, and make `removeFeedItem` remove items only. Verify with the same type check.
+- [x] 2.3 `features/feed/hooks/useFeedScrollCounter.ts`, `components/FeedScrollCounter.tsx` and `components/FeedNoteInput.tsx`: remove rounds, the served count and the created-note count. The total comes from `feedOrder`. Verify with the same type check.
+- [x] 2.4 `components/FeedContainer.tsx`, `FeedSentinel.tsx` and `FeedEnd.tsx`: use the two queries, add "Start over", and observe the sentinel again after each page (design.md Decisions 6 and 7). Verify with `pnpm --filter web exec tsc -b`.
+- [x] 2.5 Check loading in the browser at 375×812 and 1280×640, reading the network tab:
   - U11 and U15: scroll to the bottom repeatedly, with normal and slow responses: exactly two note requests. U8: exactly one;
   - U25: three note requests, each note once and in the fetched order, and one mark request per page with that page's ids. Two tabs each show all 25;
   - U25 at 1280×2400: page 2 loads without a scroll. Deleting cards until the end shows also loads the next page.
-- [ ] 2.6 Check failures in the browser, by stopping the API or temporarily making one route throw (undo this after):
+- [x] 2.6 Check failures in the browser, by stopping the API or temporarily making one route throw (undo this after):
   - order fails, first notes fail, and next notes fail: the right error shows, nothing retries by itself, and retry works;
   - a failed notes request sends no mark; a failed mark shows no error, isn't sent again, and scrolling still works;
   - a failed "Start over" shows the feed error.
-- [ ] 2.7 Check the visit in the browser:
+  - Note: one temporary API middleware failed or slowed the chosen route and logged the requests; it was removed after the checks.
+- [x] 2.7 Check the visit in the browser:
   - "Start over" shows for U3 and at the end of U25, not for U0. It requests the order at once and shows the new list from the top;
   - a created note doesn't show and the total stays; after "Start over" both include it. U0's first note shows only after a reload;
   - a tier change updates the card, keeps its place and sends no order or note request;
   - reload and Dashboard → Feed both request a new order and start at the top.
-- [ ] 2.8 Check the counter in the browser at both sizes: first page, scrolling both ways, next page, a tall card, the note input growing, deletes above and below the scroll bottom, the end at `N/N` with a full bar, no round pill, and no counter in the loading, first-error and empty states.
-- [ ] 2.9 Update the feed cache rule in `CLAUDE.md`. Verify it names `feedOrder`, `feedNotes` and the cache patches, and says a create, delete or tier change must not refetch them because that would start a new visit.
-- [ ] 2.10 Run the gate.
+- [x] 2.8 Check the counter in the browser at both sizes: first page, scrolling both ways, next page, a tall card, the note input growing, deletes above and below the scroll bottom, the end at `N/N` with a full bar, no round pill, and no counter in the loading, first-error and empty states.
+  - Note: deleting a card above the visible area lowers the count by 1 (8/25 to 7/24). Deleting a card that is on screen lowers only the total, because the next card slides up into its place (7/24 to 7/23). The measurement is unchanged by this change; the spec's "Deleting a scrolled note" scenario covers only the first case exactly.
+- [x] 2.9 Update the feed cache rule in `CLAUDE.md`. Verify it names `feedOrder`, `feedNotes` and the cache patches, and says a create, delete or tier change must not refetch them because that would start a new visit.
+- [x] 2.10 Run the gate.
 
 ## 3. Remove the old route and update the docs
 

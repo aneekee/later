@@ -1,15 +1,24 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 
-import type { GetFeedSuccessResponse } from '@later/types';
+import type {
+  GetFeedOrderSuccessResponse,
+  GetNotesSuccessResponse,
+  MarkNotesSeenSuccessResponse,
+} from '@later/types';
 
 import { baseQueryWithCookies } from '@/shared/api/api';
 
-import type { GetFeedParams } from '../types/feed.types';
+import { FEED_PAGE_SIZE } from '../const/feed.constants';
+import type {
+  FeedOrderData,
+  GetFeedNotesParams,
+  MarkNotesSeenParams,
+} from '../types/feed.types';
 
 /**
- * The feed request is not idempotent: every fetched page is marked as seen on BE.
- * Never refetch the loaded pages (refetch, tags invalidation, refetchOn*),
- * it would mark more notes as seen and reshuffle the list.
+ * A visit keeps one order: feedOrder is fetched when the page opens or the user starts over,
+ * feedNotes loads its notes by position.
+ * Never refetch or invalidate them otherwise, it would start a new visit.
  * The note mutations (notesApi) patch this cache instead.
  */
 export const feedApi = createApi({
@@ -22,30 +31,94 @@ export const feedApi = createApi({
   refetchOnMountOrArgChange: false,
 });
 
-export const feedApiEndpoints = feedApi.injectEndpoints({
+// injected first, feedNotes sends it
+const feedSeenApiEndpoints = feedApi.injectEndpoints({
   endpoints: (builder) => ({
-    feed: builder.infiniteQuery<GetFeedSuccessResponse, GetFeedParams, number>({
-      infiniteQueryOptions: {
-        initialPageParam: 1,
-        // the page param is a counter only, BE always returns the next stalest notes
-        getNextPageParam: (lastPage, _allPages, lastPageParam) => {
-          const total = lastPage.data?.total ?? 0;
-          const pageSize = lastPage.data?.items.length ?? 0;
-          return total > pageSize ? lastPageParam + 1 : undefined;
-        },
-      },
-      query: ({ queryArg }) => {
-        const queryParams = new URLSearchParams({
-          pageSize: queryArg.pageSize.toString(),
-        });
-
+    markNotesSeen: builder.mutation<
+      MarkNotesSeenSuccessResponse,
+      MarkNotesSeenParams
+    >({
+      query: (params) => {
         return {
-          url: `v1/feed?${queryParams}`,
-          method: 'GET',
+          url: 'v1/feed/notes/seen',
+          method: 'POST',
+          body: params.body,
         };
       },
     }),
   }),
 });
 
-export const { useFeedInfiniteQuery } = feedApiEndpoints;
+export const feedApiEndpoints = feedSeenApiEndpoints.injectEndpoints({
+  endpoints: (builder) => ({
+    feedOrder: builder.query<FeedOrderData, undefined>({
+      query: () => {
+        return {
+          url: 'v1/feed/notes/order',
+          method: 'GET',
+        };
+      },
+      transformResponse: (response: GetFeedOrderSuccessResponse) => {
+        const ids = response.data?.ids ?? [];
+        return { ids, total: ids.length };
+      },
+    }),
+
+    feedNotes: builder.infiniteQuery<
+      GetNotesSuccessResponse,
+      GetFeedNotesParams,
+      number
+    >({
+      // keeps all the ids out of the cache key
+      serializeQueryArgs: ({ queryArgs }) => ({ visitId: queryArgs.visitId }),
+      infiniteQueryOptions: {
+        // the page param is an offset into ids, whatever number of notes came back
+        initialPageParam: 0,
+        getNextPageParam: (
+          _lastPage,
+          _allPages,
+          lastPageParam,
+          _allPageParams,
+          queryArg,
+        ) => {
+          const next = lastPageParam + FEED_PAGE_SIZE;
+          return next < queryArg.ids.length ? next : undefined;
+        },
+      },
+      query: ({ queryArg, pageParam }) => {
+        const queryParams = new URLSearchParams({
+          ids: queryArg.ids
+            .slice(pageParam, pageParam + FEED_PAGE_SIZE)
+            .join(','),
+        });
+
+        return {
+          url: `v1/notes?${queryParams}`,
+          method: 'GET',
+        };
+      },
+      async onQueryStarted(_params, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          const ids =
+            data.pages.at(-1)?.data?.items.map((item) => item.id) ?? [];
+
+          // the result is ignored: unmarked notes only come back early next time
+          if (ids.length) {
+            void dispatch(
+              feedSeenApiEndpoints.endpoints.markNotesSeen.initiate(
+                { body: { ids } },
+                { track: false },
+              ),
+            );
+          }
+        } catch {
+          // the feed shows the error, notes that didn't arrive aren't marked
+        }
+      },
+    }),
+  }),
+});
+
+export const { useFeedOrderQuery, useFeedNotesInfiniteQuery } =
+  feedApiEndpoints;

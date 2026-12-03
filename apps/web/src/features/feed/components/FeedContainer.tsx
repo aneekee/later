@@ -1,11 +1,10 @@
+import { skipToken } from '@reduxjs/toolkit/query/react';
 import { useCallback, useMemo, useRef } from 'react';
 
 import { Spinner } from '@/shared/components/ui/spinner';
 
-import { useFeedInfiniteQuery } from '../api/feed.api';
-import { FEED_PAGE_SIZE } from '../const/feed.constants';
+import { useFeedNotesInfiniteQuery, useFeedOrderQuery } from '../api/feed.api';
 import { useFeedScrollCounter } from '../hooks/useFeedScrollCounter';
-import { dedupeKeepLast } from '../utils/feed.utils';
 import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
 import { FeedError } from './FeedError';
@@ -20,42 +19,51 @@ export const FeedContainer = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const {
-    data,
-    isLoading,
-    isError,
+    data: order,
+    fulfilledTimeStamp,
+    isFetching: isOrderFetching,
+    isError: isOrderError,
+    refetch: refetchOrder,
+  } = useFeedOrderQuery(undefined);
+
+  const canLoadNotes = !!order?.ids.length && !isOrderFetching && !isOrderError;
+
+  // currentData, as data keeps the previous visit's notes while the new ones load
+  const {
+    currentData: notes,
+    isError: isNotesError,
     isFetching,
     isFetchingNextPage,
     hasNextPage,
     fetchNextPage,
-    refetch,
-  } = useFeedInfiniteQuery({ pageSize: FEED_PAGE_SIZE });
-
-  const items = useMemo(() => dedupeKeepLast(data?.pages ?? []), [data]);
-
-  const pageCount = data?.pages.length ?? 0;
-  const hasPages = pageCount > 0;
-  const latestPage = data?.pages.at(-1)?.data;
-
-  // not deduped: a note served again counts again
-  const served = useMemo(
-    () =>
-      (data?.pages ?? []).reduce(
-        (sum, page) => sum + (page.data?.items.length ?? 0),
-        0,
-      ),
-    [data],
+    refetch: refetchNotes,
+  } = useFeedNotesInfiniteQuery(
+    canLoadNotes
+      ? // each fetched order is a new visit
+        { visitId: fulfilledTimeStamp ?? 0, ids: order.ids }
+      : skipToken,
   );
 
-  const { scrolled, total, round, cardsRef, noteCreated } =
-    useFeedScrollCounter({
-      scrollRef,
-      served,
-      rendered: items.length,
-      pageCount,
-      latestPageTotal: latestPage?.total ?? 0,
-    });
+  const items = useMemo(
+    () => notes?.pages.flatMap((page) => page.data?.items ?? []) ?? [],
+    [notes],
+  );
+
+  const pageCount = notes?.pages.length ?? 0;
+  const hasPages = pageCount > 0;
+  const total = order?.total ?? 0;
+  const isLoading =
+    isOrderFetching || (canLoadNotes && !hasPages && !isNotesError);
+
+  const { scrolled, cardsRef } = useFeedScrollCounter({ scrollRef });
+
   // the loaded pages are never refetched, so an error with pages is a next page error
-  const isFetchNextPageError = isError && hasPages;
+  const isFetchNextPageError = isNotesError && hasPages;
+
+  const onStartOver = () => {
+    scrollRef.current?.scrollTo({ top: 0 });
+    void refetchOrder();
+  };
 
   // one request at a time; a failed page is retried by the button only
   const onSentinelVisible = useCallback(() => {
@@ -65,13 +73,17 @@ export const FeedContainer = () => {
   }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage]);
 
   const renderContent = () => {
+    if (isOrderError) {
+      return <FeedError onRetry={() => void refetchOrder()} />;
+    }
+
     if (isLoading) {
       return <FeedSkeleton />;
     }
 
-    // refetch is safe only while no pages are loaded
-    if (isError && !hasPages) {
-      return <FeedError onRetry={() => void refetch()} />;
+    // refetch is safe only while no pages are loaded, it requests the same notes
+    if (isNotesError && !hasPages) {
+      return <FeedError onRetry={() => void refetchNotes()} />;
     }
 
     // all loaded notes may be deleted while more exist, keep loading then
@@ -94,8 +106,12 @@ export const FeedContainer = () => {
         {isFetchNextPageError && (
           <FeedLoadMoreError onRetry={() => void fetchNextPage()} />
         )}
-        {!hasNextPage && <FeedEnd />}
-        <FeedSentinel rootRef={scrollRef} onVisible={onSentinelVisible} />
+        {!hasNextPage && <FeedEnd onStartOver={onStartOver} />}
+        <FeedSentinel
+          rootRef={scrollRef}
+          pageCount={pageCount}
+          onVisible={onSentinelVisible}
+        />
       </>
     );
   };
@@ -107,14 +123,10 @@ export const FeedContainer = () => {
           <div className="flex h-12 items-center justify-between gap-3 px-1 md:px-0">
             <h1 className="text-lg font-semibold">Feed</h1>
             {hasPages && total > 0 ? (
-              <FeedScrollCounter
-                scrolled={scrolled}
-                total={total}
-                round={round}
-              />
+              <FeedScrollCounter scrolled={scrolled} total={total} />
             ) : null}
           </div>
-          <FeedNoteInput onCreated={noteCreated} />
+          <FeedNoteInput />
         </header>
         <div className="flex flex-1 flex-col gap-3 px-3 pt-1 pb-3 md:px-4">
           {renderContent()}

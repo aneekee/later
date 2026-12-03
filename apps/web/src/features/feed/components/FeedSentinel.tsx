@@ -2,14 +2,16 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 interface Props {
   rootRef: RefObject<HTMLElement | null>;
+  pageCount: number;
   onVisible: () => void;
 }
 
 /**
- * Calls onVisible every time the sentinel enters the scroll container viewport.
- * The observer is created once, so it doesn't re-fire while the sentinel stays visible.
+ * Calls onVisible every time the sentinel enters the scroll container viewport,
+ * and after each page if it's still there. An observer reports only changes,
+ * so a new one is created for each page.
  */
-export const FeedSentinel = ({ rootRef, onVisible }: Props) => {
+export const FeedSentinel = ({ rootRef, pageCount, onVisible }: Props) => {
   const sentinelRef = useRef<HTMLDivElement>(null);
   const onVisibleRef = useRef(onVisible);
 
@@ -36,7 +38,7 @@ export const FeedSentinel = ({ rootRef, onVisible }: Props) => {
     return () => {
       observer.disconnect();
     };
-  }, [rootRef]);
+  }, [rootRef, pageCount]);
 
   return <div ref={sentinelRef} className="h-px" aria-hidden="true" />;
 };
