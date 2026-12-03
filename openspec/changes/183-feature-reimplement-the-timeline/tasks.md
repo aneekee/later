@@ -46,7 +46,7 @@ Run the groups in order, one commit each. They can't run in parallel: group 2 ne
   - a tier change updates the card, keeps its place and sends no order or note request;
   - reload and Dashboard → Feed both request a new order and start at the top.
 - [x] 2.8 Check the counter in the browser at both sizes: first page, scrolling both ways, next page, a tall card, the note input growing, deletes above and below the scroll bottom, the end at `N/N` with a full bar, no round pill, and no counter in the loading, first-error and empty states.
-  - Note: deleting a card above the visible area lowers the count by 1 (8/25 to 7/24). Deleting a card that is on screen lowers only the total, because the next card slides up into its place (7/24 to 7/23). The measurement is unchanged by this change; the spec's "Deleting a scrolled note" scenario covers only the first case exactly.
+  - Note: deleting a card above the visible area lowers the count by 1 (8/25 to 7/24). Deleting a card that is on screen lowers only the total, because the next card slides up into its place (7/24 to 7/23). The measurement is unchanged by this change. The owner approved splitting the spec's "Deleting a scrolled note" scenario into these two cases.
 - [x] 2.9 Update the feed cache rule in `CLAUDE.md`. Verify it names `feedOrder`, `feedNotes` and the cache patches, and says a create, delete or tier change must not refetch them because that would start a new visit.
 - [x] 2.10 Run the gate.
 

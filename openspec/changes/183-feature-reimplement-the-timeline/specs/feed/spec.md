@@ -213,10 +213,15 @@ The counter's total SHALL be the number of ids in the visit's order. Creating a 
 - **WHEN** the counter shows `12/300` and the user creates a note
 - **THEN** the counter still shows `12/300`
 
-#### Scenario: Deleting a scrolled note
+#### Scenario: Deleting a note scrolled out of view
 
-- **WHEN** the counter shows `12/300` over cards of equal height and the user deletes a note whose card is above the bottom of the scroll area
+- **WHEN** the counter shows `12/300` over cards of equal height, a note's card is completely above the visible part of the feed, and that note is deleted, with the cards on screen staying where they are
 - **THEN** the counter shows `11/299`, and the bar is filled to 11/299 of its length
+
+#### Scenario: Deleting a note on screen
+
+- **WHEN** the counter shows `12/300` over cards of equal height, more cards are loaded below the scroll area, and the user deletes a note whose card is on screen, so the cards below it move up into its place
+- **THEN** the counter shows `12/299`
 
 #### Scenario: Deleting a note that never counted
 
