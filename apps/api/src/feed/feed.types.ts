@@ -1,8 +1,3 @@
-export interface GetFeedServiceDto {
-  userId: string;
-  pageSize: number;
-}
-
 export interface GetFeedOrderServiceDto {
   userId: string;
 }

@@ -52,11 +52,11 @@ Run the groups in order, one commit each. They can't run in parallel: group 2 ne
 
 ## 3. Remove the old route and update the docs
 
-- [ ] 3.1 `apps/api/src/feed/` and `packages/types/src/feed.ts`: remove `GET v1/feed`, `getNextPage`, `GetFeedDto`, `GetFeedServiceDto`, `buildFeedWhere` and the old types. Verify that `curl` gets 404 from `/api/v1/feed`, and that `git grep -nE "getNextPage\b|GetFeedDto|GetFeedQueryParams|GetFeedSuccessResponse" -- apps packages` finds nothing.
-- [ ] 3.2 `CLAUDE.md`: replace the "not idempotent" note with the three routes, and record the exception to the ownership rule (design.md Decision 4). Verify by reading it against the code.
-- [ ] 3.3 `CONTEXT.md`: update Feed, Seen, Rotation and Scrolled, add **Visit**, and move **Round** to Retired terms. Verify that Feed is no longer "endless" and Seen means marked after the notes arrive.
-- [ ] 3.4 `openspec/specs/feed/spec.md`: update only the Purpose, which still says "endless queue". Verify with `openspec validate 183-feature-reimplement-the-timeline --strict`.
-- [ ] 3.5 Run the gate, then open the feed as U25 and scroll to the end once more.
+- [x] 3.1 `apps/api/src/feed/` and `packages/types/src/feed.ts`: remove `GET v1/feed`, `getNextPage`, `GetFeedDto`, `GetFeedServiceDto`, `buildFeedWhere` and the old types. Verify that `curl` gets 404 from `/api/v1/feed`, and that `git grep -nE "getNextPage\b|GetFeedDto|GetFeedQueryParams|GetFeedSuccessResponse" -- apps packages` finds nothing.
+- [x] 3.2 `CLAUDE.md`: replace the "not idempotent" note with the three routes, and record the exception to the ownership rule (design.md Decision 4). Verify by reading it against the code.
+- [x] 3.3 `CONTEXT.md`: update Feed, Seen, Rotation and Scrolled, add **Visit**, and move **Round** to Retired terms. Verify that Feed is no longer "endless" and Seen means marked after the notes arrive.
+- [x] 3.4 `openspec/specs/feed/spec.md`: update only the Purpose, which still says "endless queue". Verify with `openspec validate 183-feature-reimplement-the-timeline --strict`.
+- [x] 3.5 Run the gate, then open the feed as U25 and scroll to the end once more.
 
 ## Workflow follow-up
 

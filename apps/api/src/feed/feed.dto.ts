@@ -1,29 +1,8 @@
-import { GetFeedQueryParams, MarkNotesSeenRequestBody } from '@later/types';
+import { MarkNotesSeenRequestBody } from '@later/types';
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import {
-  ArrayMaxSize,
-  ArrayMinSize,
-  IsArray,
-  IsInt,
-  IsString,
-  Max,
-  Min,
-} from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsString } from 'class-validator';
 
 import { NOTE_IDS_MAX_COUNT } from 'src/notes/notes.constants';
-
-export class GetFeedDto implements GetFeedQueryParams {
-  @ApiProperty({
-    example: 10,
-    description: 'Number of notes to return',
-  })
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(50)
-  pageSize: number = 10;
-}
 
 export class MarkNotesSeenDto implements MarkNotesSeenRequestBody {
   @ApiProperty({
