@@ -17,9 +17,9 @@ import type {
 
 /**
  * A visit keeps one order: feedOrder is fetched when the page opens or the user starts over,
- * feedNotes loads its notes by position.
- * Never refetch or invalidate them otherwise, it would start a new visit.
- * The note mutations (notesApi) patch this cache instead.
+ * and refetching it starts a new visit. feedNotes loads the notes by position, the next page
+ * while the end of the cards is on screen; refetching it reloads every loaded page.
+ * Never refetch or invalidate them otherwise. The note mutations (notesApi) patch this cache instead.
  */
 export const feedApi = createApi({
   reducerPath: 'feedApi',
