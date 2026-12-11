@@ -12,5 +12,16 @@ export const getRequestPerformanceAnalyticsData = (
   const target = `${method} ${normalizedPath}`;
   const params = Object.fromEntries(urlObj.searchParams);
 
+  // a list of note ids (GET v1/notes?ids=) would bloat every row, only its size is kept
+  if (urlObj.searchParams.has('ids')) {
+    delete params.ids;
+    params.idsCount = String(
+      urlObj.searchParams
+        .getAll('ids')
+        .flatMap((value) => value.split(','))
+        .filter((id) => id.trim()).length,
+    );
+  }
+
   return { target, params };
 };
