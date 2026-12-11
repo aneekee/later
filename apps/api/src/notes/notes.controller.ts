@@ -2,9 +2,11 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   Param,
   Post,
   Put,
+  Query,
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
@@ -12,15 +14,34 @@ import type { Request } from 'express';
 import {
   CreateNoteSuccessResponse,
   DeleteNoteSuccessResponse,
+  GetNotesSuccessResponse,
   SetNoteTierSuccessResponse,
 } from '@later/types';
 
 import { NotesService } from './notes.service';
-import { CreateNoteDto, SetNoteTierDto } from './notes.dto';
+import { CreateNoteDto, GetNotesDto, SetNoteTierDto } from './notes.dto';
 
 @Controller('v1/notes')
 export class NotesController {
   constructor(private notesService: NotesService) {}
+
+  @Get()
+  async getNotes(
+    @Req() req: Request,
+    @Query() dto: GetNotesDto,
+  ): Promise<GetNotesSuccessResponse> {
+    const userId = req['user']?.id as string;
+
+    const items = await this.notesService.getNotes({
+      userId,
+      ids: dto.ids,
+    });
+
+    return {
+      message: 'Get notes successful',
+      data: { items },
+    };
+  }
 
   @Post()
   async createNote(

@@ -13,6 +13,16 @@ export type NoteEntity = {
   tier: NoteTier;
 };
 
+// get notes
+
+export interface GetNotesQueryParams {
+  ids: string[];
+}
+
+export interface GetNotesSuccessResponse extends BaseSuccessResponse<{
+  items: NoteEntity[];
+}> {}
+
 // create note
 
 export interface CreateNoteRequestBody {

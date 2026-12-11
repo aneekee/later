@@ -1,4 +1,8 @@
-export interface GetFeedServiceDto {
+export interface GetFeedOrderServiceDto {
   userId: string;
-  pageSize: number;
+}
+
+export interface MarkNotesSeenServiceDto {
+  ids: string[];
+  userId: string;
 }

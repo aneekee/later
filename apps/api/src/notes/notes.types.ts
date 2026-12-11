@@ -5,6 +5,11 @@ export interface CheckNoteAccessServiceDto {
   userId: string;
 }
 
+export interface GetNotesServiceDto {
+  ids: string[];
+  userId: string;
+}
+
 export interface CreateNoteServiceDto {
   content: string;
   userId: string;

@@ -1,16 +1,28 @@
-import { GetFeedQueryParams } from '@later/types';
+import { MarkNotesSeenRequestBody } from '@later/types';
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsInt, Max, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsString,
+  NotContains,
+} from 'class-validator';
 
-export class GetFeedDto implements GetFeedQueryParams {
+import { NOTE_IDS_MAX_COUNT, NULL_CHARACTER } from 'src/notes/notes.constants';
+
+export class MarkNotesSeenDto implements MarkNotesSeenRequestBody {
   @ApiProperty({
-    example: 10,
-    description: 'Number of notes to return',
+    type: [String],
+    example: ['id1', 'id2'],
+    description: `The ids of the notes to mark, 1 to ${String(NOTE_IDS_MAX_COUNT)}`,
   })
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(50)
-  pageSize: number = 10;
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(NOTE_IDS_MAX_COUNT)
+  @IsString({ each: true })
+  @NotContains(NULL_CHARACTER, {
+    each: true,
+    message: 'ids must not contain null characters',
+  })
+  ids: string[] = [];
 }

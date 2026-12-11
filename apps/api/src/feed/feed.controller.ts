@@ -1,33 +1,53 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+} from '@nestjs/common';
 import type { Request } from 'express';
 
-import { GetFeedSuccessResponse } from '@later/types';
+import {
+  GetFeedOrderSuccessResponse,
+  MarkNotesSeenSuccessResponse,
+} from '@later/types';
 
 import { FeedService } from './feed.service';
-import { GetFeedDto } from './feed.dto';
+import { MarkNotesSeenDto } from './feed.dto';
 
 @Controller('v1/feed')
 export class FeedController {
   constructor(private feedService: FeedService) {}
 
-  /**
-   * Not idempotent: the returned notes are marked as seen
-   */
-  @Get()
-  async getFeed(
-    @Req() req: Request,
-    @Query() dto: GetFeedDto,
-  ): Promise<GetFeedSuccessResponse> {
+  @Get('notes/order')
+  async getOrder(@Req() req: Request): Promise<GetFeedOrderSuccessResponse> {
     const userId = req['user']?.id as string;
 
-    const page = await this.feedService.getNextPage({
+    const ids = await this.feedService.getOrder({ userId });
+
+    return {
+      message: 'Get feed order successful',
+      data: { ids },
+    };
+  }
+
+  @Post('notes/seen')
+  @HttpCode(HttpStatus.OK)
+  async markNotesSeen(
+    @Req() req: Request,
+    @Body() dto: MarkNotesSeenDto,
+  ): Promise<MarkNotesSeenSuccessResponse> {
+    const userId = req['user']?.id as string;
+
+    await this.feedService.markNotesSeen({
       userId,
-      pageSize: dto.pageSize,
+      ids: dto.ids,
     });
 
     return {
-      message: 'Get feed successful',
-      data: page,
+      message: 'Mark notes as seen successful',
     };
   }
 }

@@ -3,14 +3,7 @@ import { Prisma } from 'generated/prisma/client';
 import { FEED_TIER_FACTOR } from './feed.constants';
 
 /**
- * Prisma equivalent of buildFeedWhereSql, keep them in sync
- */
-export function buildFeedWhere(userId: string): Prisma.NoteWhereInput {
-  return { userId };
-}
-
-/**
- * Raw SQL equivalent of buildFeedWhere, keep them in sync.
+ * The notes the feed ranks: all of the user's notes.
  * Expects `notes n`
  */
 export function buildFeedWhereSql(userId: string): Prisma.Sql {
@@ -34,7 +27,7 @@ function buildTierFactorSql(): Prisma.Sql {
 /**
  * The feed order: never seen notes first, then by effective staleness, the stalest first.
  * Effective staleness is the time since the note was last seen times its tier factor
- * (FEED_TIER_FACTOR), so higher tiers come back sooner and a just served note goes to the back;
+ * (FEED_TIER_FACTOR), so higher tiers come back sooner and a just seen note goes to the back;
  * on a tie the higher tier goes first.
  * Postgres sorts an enum by its declared order, and note_tier is declared highest first.
  * Extend the ranking rules here.
