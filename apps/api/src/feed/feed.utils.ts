@@ -13,7 +13,7 @@ export function buildFeedWhereSql(userId: string): Prisma.Sql {
 }
 
 /**
- * The note's tier factor, see FEED_TIER_FACTOR. A note without a tier counts as D.
+ * The note's tier factor, see FEED_TIER_FACTOR.
  * The enum is cast to text, it can't be compared with text parameters
  */
 function buildTierFactorSql(): Prisma.Sql {
@@ -21,7 +21,7 @@ function buildTierFactorSql(): Prisma.Sql {
     ([tier, factor]) => Prisma.sql`WHEN ${tier} THEN ${factor}::float8`,
   );
 
-  return Prisma.sql`(CASE COALESCE(n.tier::text, 'D') ${Prisma.join(cases, ' ')} ELSE 1 END)`;
+  return Prisma.sql`(CASE n.tier::text ${Prisma.join(cases, ' ')} ELSE 1 END)`;
 }
 
 /**
@@ -37,7 +37,7 @@ export function buildFeedOrderSql(): Prisma.Sql {
   return Prisma.sql`
     ORDER BY
       (now() - n.seen_at) * ${buildTierFactorSql()} DESC NULLS FIRST,
-      COALESCE(n.tier, 'D') ASC,
+      n.tier ASC,
       n.created_at ASC,
       n.id ASC
   `;
