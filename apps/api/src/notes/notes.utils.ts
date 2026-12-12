@@ -19,7 +19,6 @@ export function mapToNoteEntity(note: DbNote): NoteEntity {
     id: note.id,
     content: note.textNote?.content ?? '',
     createdAt: note.createdAt.toISOString(),
-    // NULL until the owner's backfill, ranked as D by the feed too
-    tier: note.tier ?? 'D',
+    tier: note.tier,
   };
 }

@@ -29,6 +29,6 @@ export interface DeleteNoteServiceDto {
 export type DbNote = {
   id: string;
   createdAt: Date;
-  tier: NoteTier | null;
+  tier: NoteTier;
   textNote: { content: string } | null;
 };

@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Later is a feed-like notes app: a user creates, rates and deletes notes, works through the stalest ones in a feed, and sees totals on a dashboard.
+  Later is a feed-like notes app: a user creates, tiers and deletes notes, works through the stalest ones in a feed, and sees totals on a dashboard.
   CLAUDE.md is the source of truth for commands, architecture and conventions. CONTEXT.md is the domain glossary: use its terms. Never call a note a message, and never bring back chat, inbox or resolution (the `message` field of API responses is unrelated).
   A change is named after its git branch: <issue#>-<type>-<slug>, where type is feature, chore, refactor or bug.
   A change folder may hold ask.md (the owner's raw ask, verbatim) and analysis.md (research notes). They are inputs, not artifacts. Never rewrite ask.md.
