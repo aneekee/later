@@ -8,7 +8,7 @@ No observable behavior changes. Once the backfill has run, every note already ha
 
 ## What Changes
 
-- **Schema and migration:** in `Note`, `rating` is removed and `tier` becomes `NoteTier @default(D)`, no longer nullable. One Prisma migration made with `migrate dev` drops `notes.rating` and sets `notes.tier` NOT NULL.
+- **Schema and migration:** in `Note`, `rating` is removed and `tier` becomes `NoteTier @default(D)`, no longer nullable. One Prisma migration, its SQL generated with `prisma migrate diff`, drops `notes.rating` and sets `notes.tier` NOT NULL.
 - **API code:**
   - `DbNote.tier` becomes `NoteTier`, not nullable (`notes.types.ts`).
   - `mapToNoteEntity` returns `note.tier` without the `?? 'D'` fallback (`notes.utils.ts`).
@@ -24,7 +24,7 @@ No observable behavior changes. Once the backfill has run, every note already ha
 
 1. **Order on prod:** the owner first backfills `tier` from `rating` by hand, then deploys the new API, then runs `db:migrate:prod`. The old API's Prisma client selects `rating` explicitly, so the column may only be dropped once the new API is live. The new API never reads `rating`, and inserts rely on the column's default until it is dropped.
    - _Rejected:_ migrating before the deploy, which breaks the old API while it still runs.
-2. **One migration**, generated with `migrate dev`, for both the drop and NOT NULL.
+2. **One migration** for both the drop and NOT NULL. Its SQL comes from `prisma migrate diff`, because `migrate dev --create-only` refuses to run without an interactive terminal (tasks 1.3).
    - _Rejected:_ two migrations or two PRs. The deploy-then-migrate order already keeps the old API safe.
 3. **Statement order in `migration.sql`:** the generated SQL is edited by hand so `ALTER COLUMN "tier" SET NOT NULL` runs before `DROP COLUMN "rating"`. If the backfill was forgotten, the migration fails while `rating` still exists and the backfill can still be run.
 4. **No `UPDATE … SET tier = 'D' WHERE tier IS NULL` in the migration.** A forgotten backfill must fail loudly, not turn every old note into a silent D.

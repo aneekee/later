@@ -36,15 +36,6 @@ The feed SHALL order notes by never-seen first, then by effective staleness, sta
 - **THEN** the order lists P before Q
 - **AND** notes still tied after tier are ordered by older creation time first
 
-### Requirement: A note without a tier ranks as D
-
-A note that has no stored tier SHALL get the D factor (×1) in the rotation.
-
-#### Scenario: Untiered note
-
-- **WHEN** note X has no stored tier and was last seen 2 days ago, and note Y (tier D) was last seen 1 day ago
-- **THEN** the feed returns X before Y
-
 ### Requirement: The feed card shows a tier slider
 
 Each feed card SHALL show, in its footer, a stepped slider with one stop per tier: D, C, B, A, S from left to right, each labeled. The note's current tier SHALL be marked by the thumb and a bold label. The track SHALL fill from D up to the thumb in the current tier's color: D purple, C blue, B green, A yellow, S orange. The upvote and downvote buttons and the numeric rating SHALL NOT be shown.
