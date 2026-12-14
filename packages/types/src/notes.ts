@@ -44,6 +44,14 @@ export type NoteTierEntity = {
 
 export interface SetNoteTierSuccessResponse extends BaseSuccessResponse<NoteTierEntity> {}
 
+// update note
+
+export interface UpdateNoteRequestBody {
+  content: string;
+}
+
+export interface UpdateNoteSuccessResponse extends BaseSuccessResponse<NoteEntity> {}
+
 // delete note
 
 export interface DeleteNoteSuccessResponse extends BaseSuccessResponse {}

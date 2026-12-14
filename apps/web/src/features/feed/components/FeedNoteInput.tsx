@@ -2,12 +2,11 @@ import { Send } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { useCreateNoteMutation } from '@/features/notes/api/notes.api';
+import { NOTE_MAX_LENGTH } from '@/features/notes/const/notes.constants';
 import { Button } from '@/shared/components/ui/button';
 import { Spinner } from '@/shared/components/ui/spinner';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useDisplayErrorToast } from '@/shared/hooks/useDisplayErrorToast';
-
-import { FEED_NOTE_MAX_LENGTH } from '../const/feed.constants';
 
 /**
  * Creates a note; it's created as seen, so it joins the end of the rotation
@@ -56,7 +55,7 @@ export const FeedNoteInput = () => {
               }
             }
           }}
-          maxLength={FEED_NOTE_MAX_LENGTH}
+          maxLength={NOTE_MAX_LENGTH}
           data-enable-grammarly="false"
         />
       </div>

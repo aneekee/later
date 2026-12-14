@@ -21,6 +21,12 @@ export interface SetNoteTierServiceDto {
   tier: NoteTier;
 }
 
+export interface UpdateNoteServiceDto {
+  noteId: string;
+  userId: string;
+  content: string;
+}
+
 export interface DeleteNoteServiceDto {
   noteId: string;
   userId: string;

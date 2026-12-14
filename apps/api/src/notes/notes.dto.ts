@@ -2,6 +2,7 @@ import {
   CreateNoteRequestBody,
   GetNotesQueryParams,
   SetNoteTierRequestBody,
+  UpdateNoteRequestBody,
 } from '@later/types';
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
@@ -61,6 +62,13 @@ export class CreateNoteDto implements CreateNoteRequestBody {
   @MaxLength(NOTE_MAX_LENGTH)
   content!: string;
 }
+
+/**
+ * The same rules as create: the decorators and the Swagger property are inherited
+ */
+export class UpdateNoteDto
+  extends CreateNoteDto
+  implements UpdateNoteRequestBody {}
 
 export class SetNoteTierDto implements SetNoteTierRequestBody {
   @ApiProperty({

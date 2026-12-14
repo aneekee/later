@@ -103,7 +103,7 @@ Rejected: disabling the slider and delete while editing (S3 retiers and deletes 
 
 ### 9. The editor lives in `features/notes`
 
-- `features/notes/hooks/useNoteEditor.ts` holds the editor's state for one note: open or closed, the draft, the save (`useUpdateNoteMutation`), the toast, the silence flag and focus handling. It returns what the card needs: `isEditing`, `toggle`, `silence`, a ref for the pencil, and the props for the editor.
+- `features/notes/hooks/useNoteEditor.ts` holds the editor's state for one note: open or closed, the draft, the save (`useUpdateNoteMutation`), the toast, the silence flag and focus handling. It returns what the card needs: `content` (the text to show, see Risks), `isEditing`, `toggle`, `silence`, a ref for the pencil, and the props for the editor.
 - `features/notes/components/NoteEditor.tsx` renders the textarea, the counter, Cancel and Save from those props.
 - `FeedItem.tsx` keeps the pencil and the text, and swaps the text for `NoteEditor` while `isEditing`.
 - The 1000-character limit moves from `features/feed/const` (`FEED_NOTE_MAX_LENGTH`) to `features/notes/const/notes.constants.ts` (`NOTE_MAX_LENGTH`), so the notes feature doesn't import feed constants. `FeedNoteInput` imports it from there.
@@ -142,7 +142,7 @@ No schema change and no migration. Only `text_notes.content` is written, through
 - [The schema allows a `Note` without a `TextNote`, and the nested update then fails with a Prisma "record not found" error, a 500] → No such note exists among the ~1.4M notes in the local database, and every create writes both rows. If one shows up, switch the nested write to `upsert`.
 - [A note deleted between `checkNoteAccess` and the update also gives a 500] → The same race exists for tier and delete today. The editor shows the toast and keeps the draft.
 - [Two tabs edit the same note, and the last save wins without a warning] → Accepted (A2). The other tab shows its old text until its next visit.
-- [The card could show the old text for a moment between the editor closing and the cache patch] → `onQueryStarted`'s `queryFulfilled` resolves before the component's `unwrap()`, so the patch should land first. Task 2.5 checks it in the browser; if the old text flashes, the card shows the saved draft until the cache catches up.
+- [The card could show the old text for a moment between the editor closing and the cache patch] → It does without a guard: RTK's default auto-batching delays the store notification of `updateQueryData` to the next animation frame, so the editor's own close renders the old `item.content` first (task 3.7 saw it in the browser). `useNoteEditor` therefore keeps the saved text and its `content` shows it while `item.content` still holds the value it had when the save started; once the cache patch lands, `content` follows the cache again. The card renders `content`, and reopening the editor and the unchanged-text check use it too.
 - [A save that fails after the card unmounted (the user left the page) still shows its toast] → Intended: it tells the user the edit didn't land. Only a confirmed delete silences it.
 - [Validation errors arrive as an array of messages] → The editor never sends a blank or too-long text, so the toast won't show one in normal use.
 

@@ -4,6 +4,7 @@ import type {
   CreateNoteSuccessResponse,
   DeleteNoteSuccessResponse,
   SetNoteTierSuccessResponse,
+  UpdateNoteSuccessResponse,
 } from '@later/types';
 
 import { feedApiEndpoints } from '@/features/feed/api/feed.api';
@@ -15,11 +16,14 @@ import type {
   CreateNoteParams,
   DeleteNoteParams,
   SetNoteTierParams,
+  UpdateNoteParams,
 } from '../types/notes.types';
 
 /**
  * Refetching the feed would start a new visit (see feedApi), so these mutations
  * patch the feed cache with updateQueryData, never invalidate or refetch it.
+ * Each patch writes only the field it changed: a tier change writes the tier,
+ * an edit writes the content, so the two never overwrite each other.
  */
 export const notesApi = createApi({
   reducerPath: 'notesApi',
@@ -86,6 +90,48 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
       },
     }),
 
+    updateNote: builder.mutation<UpdateNoteSuccessResponse, UpdateNoteParams>({
+      query: (params) => {
+        return {
+          url: `v1/notes/${params.noteId}`,
+          method: 'PATCH',
+          body: params.body,
+        };
+      },
+      // no tags: the feed is never refetched, the saved text is patched into the cache.
+      // Only the content: the returned tier could be older than a tier change still in flight
+      async onQueryStarted(params, api) {
+        const { dispatch, queryFulfilled } = api;
+
+        try {
+          const { data } = await queryFulfilled;
+          const content = data.data?.content ?? params.body.content;
+
+          feedApiEndpoints.util
+            .selectCachedArgsForQuery(api.getState() as RootState, 'feedNotes')
+            .forEach((args) => {
+              dispatch(
+                feedApiEndpoints.util.updateQueryData(
+                  'feedNotes',
+                  args,
+                  (draft) => {
+                    draft.pages.forEach((page) => {
+                      page.data?.items.forEach((item) => {
+                        if (item.id === params.noteId) {
+                          item.content = content;
+                        }
+                      });
+                    });
+                  },
+                ),
+              );
+            });
+        } catch {
+          // the caller keeps the draft and shows the error
+        }
+      },
+    }),
+
     deleteNote: builder.mutation<DeleteNoteSuccessResponse, DeleteNoteParams>({
       query: (params) => {
         return {
@@ -136,5 +182,6 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
 export const {
   useCreateNoteMutation,
   useSetNoteTierMutation,
+  useUpdateNoteMutation,
   useDeleteNoteMutation,
 } = notesApiEndpoints;

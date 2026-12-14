@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  Patch,
   Post,
   Put,
   Query,
@@ -16,10 +17,16 @@ import {
   DeleteNoteSuccessResponse,
   GetNotesSuccessResponse,
   SetNoteTierSuccessResponse,
+  UpdateNoteSuccessResponse,
 } from '@later/types';
 
 import { NotesService } from './notes.service';
-import { CreateNoteDto, GetNotesDto, SetNoteTierDto } from './notes.dto';
+import {
+  CreateNoteDto,
+  GetNotesDto,
+  SetNoteTierDto,
+  UpdateNoteDto,
+} from './notes.dto';
 
 @Controller('v1/notes')
 export class NotesController {
@@ -78,6 +85,26 @@ export class NotesController {
     return {
       message: 'Note tier update successful',
       data: tier,
+    };
+  }
+
+  @Patch(':noteId')
+  async updateNote(
+    @Req() req: Request,
+    @Param('noteId') noteId: string,
+    @Body() dto: UpdateNoteDto,
+  ): Promise<UpdateNoteSuccessResponse> {
+    const userId = req['user']?.id as string;
+
+    const note = await this.notesService.updateNote({
+      userId,
+      noteId,
+      content: dto.content,
+    });
+
+    return {
+      message: 'Note update successful',
+      data: note,
     };
   }
 

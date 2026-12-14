@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-"Later" is a feed-like notes app. Users create, tier and delete notes, and work through their stalest notes in a feed. A dashboard shows the total number of notes. The domain terms are defined in `CONTEXT.md`.
+"Later" is a feed-like notes app. Users create, edit, tier and delete notes, and work through their stalest notes in a feed. A dashboard shows the total number of notes. The domain terms are defined in `CONTEXT.md`.
 
 It's a pnpm + Turborepo monorepo (Node >= 20.19, pnpm 9):
 
@@ -54,14 +54,14 @@ CI (`.github/workflows/ci.yaml`) runs `prisma generate`, `turbo build` and `turb
 - Prisma generates DROP/CREATE for a renamed model or column, which loses the data. Create such migrations with `--create-only` and hand-write `ALTER … RENAME` statements (see `prisma/migrations/*_rename_messages_to_notes`).
 - The Prisma client is generated into `apps/api/generated/prisma` (gitignored) and imported as `generated/prisma/client`.
 - `src/prisma/DEV__prisma.service.ts` is a drop-in `PrismaService` that logs every query with its inlined params to `logs/prisma-queries.log`. Swap it in by hand for SQL performance work. `sql/backfills/` holds one-off data scripts that the owner runs by hand.
-- The feed has no page route. `GET v1/feed/notes/order` returns all of the user's note ids in rotation order, `GET v1/notes?ids=` (`notes` module) returns 1 to 50 notes by id, and `POST v1/feed/notes/seen` sets the `seenAt` of 1 to 50 notes. The two GET routes change nothing. Note create, tier and delete also live in the `notes` module (`v1/notes`).
+- The feed has no page route. `GET v1/feed/notes/order` returns all of the user's note ids in rotation order, `GET v1/notes?ids=` (`notes` module) returns 1 to 50 notes by id, and `POST v1/feed/notes/seen` sets the `seenAt` of 1 to 50 notes. The two GET routes change nothing. Note create, edit, tier and delete also live in the `notes` module (`v1/notes`).
 
 ### Web (`apps/web/src`)
 
 - Feature-sliced layout: `features/<feature>/{api,components,hooks,pages,types,utils,const}`. Cross-feature code lives in `shared/`, and layout lives in `widgets/`. The `@/` alias maps to `src/`.
 - Pages are lazy-loaded in `App.tsx`. Authenticated routes are wrapped in `WithAuth` + `AppLayout`: `/` redirects to `/feed`, plus `/dashboard`.
 - Each feature has its own RTK Query `createApi`. All of them must be registered in `store.ts` (both the reducer and the middleware). They share `baseQueryWithCookies` (`shared/api/api.ts`), which sends cookies and, on a 401/403, calls `v1/auth/refresh` once behind a mutex, then retries.
-- Feed cache rule: a visit's list lives in two `feedApi` queries, `feedOrder` (the ranked ids and the counter's total) and `feedNotes` (the notes, loaded by position). `feedOrder` is requested when the page opens, on "Start over" and by its retry button; refetching it starts a new visit. `feedNotes` loads the next page while the end of the cards is on screen, and its retry buttons request a failed page again; refetching it reloads every loaded page of the same list, one request per page. A create, delete or tier change must never refetch or invalidate either. The note mutations live in `notesApi` (`features/notes/api/notes.api.ts`): a tier change patches every loaded `feedNotes` list, and a delete also lowers `feedOrder`'s `total`, both with `feedApiEndpoints.util.updateQueryData`; a create patches nothing.
+- Feed cache rule: a visit's list lives in two `feedApi` queries, `feedOrder` (the ranked ids and the counter's total) and `feedNotes` (the notes, loaded by position). `feedOrder` is requested when the page opens, on "Start over" and by its retry button; refetching it starts a new visit. `feedNotes` loads the next page while the end of the cards is on screen, and its retry buttons request a failed page again; refetching it reloads every loaded page of the same list, one request per page. A create, delete, tier change or edit must never refetch or invalidate either. The note mutations live in `notesApi` (`features/notes/api/notes.api.ts`): a tier change patches only `tier` and an edit only `content` in every loaded `feedNotes` list, and a delete also lowers `feedOrder`'s `total`, all with `feedApiEndpoints.util.updateQueryData`; a create patches nothing.
 - shadcn components live in `shared/components/ui` (aliases are set in `components.json`). After running `shadcn add`, check the generated files for a bogus `cn` import or dependency and fix it.
 - Prettier settings: single quotes, trailing commas, 2-space indent.
 
