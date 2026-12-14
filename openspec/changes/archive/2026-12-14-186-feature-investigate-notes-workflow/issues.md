@@ -2,7 +2,7 @@
 
 The record of what #186 hands over to its follow-ups (task 3.1). Each body below, between its `<!-- body:N -->` and `<!-- /body -->` markers, becomes the issue's body with `gh issue edit N --body-file …`, and later that follow-up's `ask.md`, verbatim. The bodies are self-contained: they repeat what they need from `design.md` instead of pointing into it.
 
-Links to the design: once #186 is merged and archived, its design lives at `openspec/changes/archive/<date>-186-feature-investigate-notes-workflow/design.md`. The bodies name that path with `<date>` as is, and link #186 itself, which is stable.
+Links to the design: #186 is archived, so its design lives at [`openspec/changes/archive/2026-12-14-186-feature-investigate-notes-workflow/design.md`](https://github.com/aneekee/later/blob/main/openspec/changes/archive/2026-12-14-186-feature-investigate-notes-workflow/design.md). The bodies link it, and #186 itself.
 
 ## Actions on GitHub (after the owner's yes)
 
@@ -76,7 +76,7 @@ Nothing. #155 (projects) reuses the editor on its project page, so this goes fir
 
 ## Design and decisions
 
-- #186 and its design: `openspec/changes/archive/<date>-186-feature-investigate-notes-workflow/design.md` (F1, and decisions D1 and D11).
+- #186 and its design: [`openspec/changes/archive/2026-12-14-186-feature-investigate-notes-workflow/design.md`](https://github.com/aneekee/later/blob/main/openspec/changes/archive/2026-12-14-186-feature-investigate-notes-workflow/design.md) (F1, and decisions D1 and D11).
 - [ADR 0003: Projects are labels with a page](https://github.com/aneekee/later/blob/main/docs/adr/0003-projects-are-labels-with-a-page.md) and [ADR 0004: A filtered feed marks nothing as seen](https://github.com/aneekee/later/blob/main/docs/adr/0004-a-filtered-feed-marks-nothing-as-seen.md), for the context the editor will live in.
 
 ## Screens
@@ -200,7 +200,7 @@ Not confirmed yet. This change's explore session settles them; until then the de
 
 ## Design and decisions
 
-- #186 and its design: `openspec/changes/archive/<date>-186-feature-investigate-notes-workflow/design.md` (F2, and decisions D3 to D7).
+- #186 and its design: [`openspec/changes/archive/2026-12-14-186-feature-investigate-notes-workflow/design.md`](https://github.com/aneekee/later/blob/main/openspec/changes/archive/2026-12-14-186-feature-investigate-notes-workflow/design.md) (F2, and decisions D3 to D7).
 - [ADR 0003: Projects are labels with a page](https://github.com/aneekee/later/blob/main/docs/adr/0003-projects-are-labels-with-a-page.md)
 - [ADR 0004: A filtered feed marks nothing as seen](https://github.com/aneekee/later/blob/main/docs/adr/0004-a-filtered-feed-marks-nothing-as-seen.md), which the project page follows too: it marks nothing as seen.
 
@@ -298,7 +298,7 @@ Not confirmed yet. This change's explore session settles them; until then the de
 
 ## Design and decisions
 
-- #186 and its design: `openspec/changes/archive/<date>-186-feature-investigate-notes-workflow/design.md` (F3, and decisions D1, D8 and D9).
+- #186 and its design: [`openspec/changes/archive/2026-12-14-186-feature-investigate-notes-workflow/design.md`](https://github.com/aneekee/later/blob/main/openspec/changes/archive/2026-12-14-186-feature-investigate-notes-workflow/design.md) (F3, and decisions D1, D8 and D9).
 - [ADR 0004: A filtered feed marks nothing as seen](https://github.com/aneekee/later/blob/main/docs/adr/0004-a-filtered-feed-marks-nothing-as-seen.md)
 - [ADR 0003: Projects are labels with a page](https://github.com/aneekee/later/blob/main/docs/adr/0003-projects-are-labels-with-a-page.md), for the project filter and why it replaces hiding notes in projects.
 - [ADR 0002: The feed is ranked once per visit](https://github.com/aneekee/later/blob/main/docs/adr/0002-rank-the-feed-once-per-visit.md), which a filtered visit follows.
