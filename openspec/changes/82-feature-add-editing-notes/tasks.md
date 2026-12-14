@@ -45,6 +45,10 @@ Run the groups in order, one commit each. They can't run in parallel: group 2 ne
 - [x] 3.9 Check the tier and delete during an edit in the browser: moving the tier while editing saves the tier and keeps the editor and its draft; with a slow save, moving the tier to A and then saving an edit sends both requests, and the card ends with tier A and the new text; deleting a card in edit mode shows the dialog and removes the card; with a slow save that fails, confirming the delete before it responds shows no edit toast.
 - [x] 3.10 Remove the temporary middleware, then run the gate.
 
+## 4. Review fix: a save keeps the user's focus
+
+- [x] 4.1 `features/notes/hooks/useNoteEditor.ts`: when a save succeeds, focus the pencil only if the focus is still in the editor (the textarea, the pencil or nowhere), with `preventScroll`; a failed save refocuses the textarea with `preventScroll` too (design.md A5). Check in the browser with a slow save: Enter and Save still leave the focus on the pencil; opening another card's editor and typing during the save keeps the focus there with no scroll; scrolling the card out of view during the save leaves the page where it is. Then run the gate.
+
 ## Workflow follow-up
 
 - Release the API, then the web app.

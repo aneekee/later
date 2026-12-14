@@ -9,7 +9,8 @@ import type { NoteEditorProps } from '../types/notes.types';
 
 /**
  * The inline editor of one note's text. Pessimistic: Save waits for the server,
- * the editor closes on success and keeps the draft on failure.
+ * the editor closes on success and keeps the draft on failure. A save that
+ * ends after the user moved the focus elsewhere leaves the focus there.
  * Only Save and Cancel (Esc, the pencil) close it, never during a save.
  * An unchanged draft closes it without a request.
  * silence() ignores the result of an in-flight save, e.g. before the note
@@ -39,10 +40,22 @@ export const useNoteEditor = (note: Pick<NoteEntity, 'id' | 'content'>) => {
 
   const canSave = !!draft.trim();
 
-  const close = useCallback(() => {
-    // the pencil stays mounted, focus it before the editor's buttons go
-    pencilRef.current?.focus();
+  // the pencil stays mounted, focus it before the editor's buttons go
+  const close = useCallback((focusOptions?: FocusOptions) => {
+    pencilRef.current?.focus(focusOptions);
     setIsEditing(false);
+  }, []);
+
+  // the focus is still on this editor: its textarea, its pencil, or nowhere
+  // (Save loses it while disabled), not on a field the user moved to
+  const isFocusHere = useCallback(() => {
+    const active = document.activeElement;
+    return (
+      !active ||
+      active === document.body ||
+      active === textareaRef.current ||
+      active === pencilRef.current
+    );
   }, []);
 
   const cancel = useCallback(() => {
@@ -86,8 +99,14 @@ export const useNoteEditor = (note: Pick<NoteEntity, 'id' | 'content'>) => {
         text: response.data?.content ?? draft,
         base: note.content,
       });
+      // during a slow save the user may type elsewhere or scroll away:
+      // keep their focus, and never scroll back to this card
       if (isMountedRef.current) {
-        close();
+        if (isFocusHere()) {
+          close({ preventScroll: true });
+        } else {
+          setIsEditing(false);
+        }
       }
     } catch (e) {
       // the note is being deleted, its text doesn't matter anymore;
@@ -97,9 +116,10 @@ export const useNoteEditor = (note: Pick<NoteEntity, 'id' | 'content'>) => {
         console.error('Update note error:', e);
         displayErrorToast(e, 'Note update failed');
       }
-      // Save takes the focus on click and loses it while disabled
+      // Save takes the focus on click and loses it while disabled;
+      // no scroll, the user may have scrolled away during the save
       if (document.activeElement === document.body) {
-        textareaRef.current?.focus();
+        textareaRef.current?.focus({ preventScroll: true });
       }
     } finally {
       isSavingRef.current = false;
@@ -113,6 +133,7 @@ export const useNoteEditor = (note: Pick<NoteEntity, 'id' | 'content'>) => {
     updateNote,
     displayErrorToast,
     close,
+    isFocusHere,
   ]);
 
   const silence = useCallback(() => {

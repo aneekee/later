@@ -103,7 +103,7 @@ Pressing Cancel, pressing Esc in the textarea, or pressing the pencil again SHAL
 
 ### Requirement: Saving waits for the server
 
-Pressing Save, or Enter in the textarea, SHALL send one `PATCH /api/v1/notes/:noteId` with the draft as typed. Shift+Enter SHALL add a line break. While the request runs, the textarea SHALL be read-only, Save SHALL show a spinner, and Save, Cancel and Esc SHALL do nothing. When it succeeds, the editor SHALL close, the card SHALL show the saved text, and focus SHALL return to the pencil.
+Pressing Save, or Enter in the textarea, SHALL send one `PATCH /api/v1/notes/:noteId` with the draft as typed. Shift+Enter SHALL add a line break. While the request runs, the textarea SHALL be read-only, Save SHALL show a spinner, and Save, Cancel and Esc SHALL do nothing. When it succeeds, the editor SHALL close and the card SHALL show the saved text.
 
 #### Scenario: Save button
 
@@ -131,6 +131,26 @@ Pressing Save, or Enter in the textarea, SHALL send one `PATCH /api/v1/notes/:no
 
 - **WHEN** the user saves a text that holds `https://example.com`
 - **THEN** the card shows that address as a link
+
+### Requirement: The end of a save keeps the user's focus and scroll
+
+When a save succeeds, focus SHALL return to the card's pencil if it is still in the editor, and SHALL stay where it is if the user moved it to another field during the save. The end of a save, successful or not, SHALL NOT scroll the page.
+
+#### Scenario: Focus after saving
+
+- **WHEN** the user presses Enter in the textarea and the save succeeds
+- **THEN** the pencil button of that card has keyboard focus
+
+#### Scenario: Typing elsewhere during a save
+
+- **WHEN** the user saves an edit, and before it responds opens another card's editor and types in it
+- **THEN** once the save succeeds, the first editor closes and the focus stays in the other card's textarea
+- **AND** the page doesn't scroll
+
+#### Scenario: Scrolling away during a save
+
+- **WHEN** the user presses Save and scrolls the card out of view before the save responds
+- **THEN** once it succeeds, the page stays where the user scrolled it
 
 ### Requirement: The editor rejects a blank draft
 
