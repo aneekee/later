@@ -12,9 +12,9 @@ Run the groups in order. Groups 1 and 2 touch different files and could run in p
 
 ## 2. Glossary
 
-- [ ] 2.1 With the `domain-modeling` skill (`CONTEXT-FORMAT.md`), add **Project** to `CONTEXT.md` under Language, as design.md's "Glossary and ADRs" section defines it, with _Avoid_: folder, tag, plate, collection, chat. Verify that the definition is one or two sentences and names no route, param or table
-- [ ] 2.2 Same skill: redefine **Seen** in `CONTEXT.md` so that a note is seen once it arrives in the _unfiltered_ feed and is marked, and that a new note is still created already seen. Check whether **Feed** and **Visit** need "a filter narrows the list" and "changing a filter starts a new visit", and add them only as domain language. Verify that the "Retired terms" list is unchanged and that no term contradicts ADR 0003 or 0004
-- [ ] 2.3 Gate: `pnpm --filter api exec prisma generate`, `pnpm build`, `pnpm lint` and `openspec validate 186-feature-investigate-notes-workflow --strict` all pass. Commit `186: add Project to the glossary, redefine Seen`
+- [x] 2.1 With the `domain-modeling` skill (`CONTEXT-FORMAT.md`), add **Project** to `CONTEXT.md` under Language, as design.md's "Glossary and ADRs" section defines it, with _Avoid_: folder, tag, plate, collection, chat. Verify that the definition is one or two sentences and names no route, param or table
+- [x] 2.2 Same skill: redefine **Seen** in `CONTEXT.md` so that a note is seen once it arrives in the _unfiltered_ feed and is marked, and that a new note is still created already seen. Check whether **Feed** and **Visit** need "a filter narrows the list" and "changing a filter starts a new visit", and add them only as domain language. Verify that the "Retired terms" list is unchanged and that no term contradicts ADR 0003 or 0004
+- [x] 2.3 Gate: `pnpm --filter api exec prisma generate`, `pnpm build`, `pnpm lint` and `openspec validate 186-feature-investigate-notes-workflow --strict` all pass. Commit `186: add Project to the glossary, redefine Seen`
 
 ## 3. Follow-up issues
 
