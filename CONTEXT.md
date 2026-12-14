@@ -13,11 +13,11 @@ A short text a user saves to come back to later. Text is the only kind today.
 _Avoid_: message, item, post
 
 **Feed**:
-A user's own notes in rotation order, ranked once per visit, with an end.
+A user's own notes in rotation order, ranked once per visit, with an end. Filters can narrow it to the matching notes, still in rotation order.
 _Avoid_: inbox, timeline, chat
 
 **Seen**:
-A note is seen once it's marked as seen, after it arrives in the feed. A new note is created already seen, so it joins the end of the rotation.
+A note is seen once it arrives in the unfiltered feed and is marked as seen; a filtered feed or a project page marks nothing. A new note is created already seen, so it joins the end of the rotation.
 _Avoid_: read, viewed, resolved
 
 **Rotation**:
@@ -28,8 +28,12 @@ An estimate of how many notes the user has scrolled past in the current visit to
 _Avoid_: seen, viewed, read
 
 **Visit**:
-One pass through one ranked list of the user's notes. It starts when the Feed page opens or the user starts over, and ends when they start over or leave the page.
+One pass through one ranked list of the user's notes. It starts when the Feed page opens, the user starts over or a filter changes, and ends at the next of these or when they leave the page.
 _Avoid_: session, round
+
+**Project**:
+A named group of a user's notes, gathered for one topic of deep work. A note can be in several projects or in none.
+_Avoid_: folder, tag, plate, collection, chat
 
 **Tier**:
 One of a fixed, ordered set of grades on a note: S, A, B, C, D, with S the highest. New notes are D; a higher tier brings the note back sooner in the rotation.
