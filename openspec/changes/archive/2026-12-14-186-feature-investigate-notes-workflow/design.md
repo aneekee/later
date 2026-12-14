@@ -171,7 +171,7 @@ Assumptions marked **(A1)** and so on aren't confirmed yet. They are listed unde
 - **Project page:** see D6. It loads all of the project's notes at once. A card whose tier changes keeps its place until the page reloads (A4), and so does a card unticked from the page's own project (A10).
 - **Create in a project:** the page's note input creates a note that's in the project. The note shows at the top of the list until the page reloads (A4). Like any new note, it is created already seen and joins the feed's rotation. The feed's note input never adds a project, even when the feed is filtered by one (A5).
 - **Delete:** see D7. A deleted note leaves all its projects. When no note would be deleted (N is 0), the dialog has no checkbox (A12).
-- **Ownership:** a project that doesn't exist or belongs to another user gets 403, with the same response for both, as for notes. The exact message is F2's call.
+- **Ownership:** a project that doesn't exist or belongs to another user gets 403, with the same response for both, as for notes. That includes the project a new note is created in. The exact message is F2's call.
 
 **Sketch:**
 
@@ -205,10 +205,10 @@ Assumptions marked **(A1)** and so on aren't confirmed yet. They are listed unde
   - `GET v1/projects`
   - `POST v1/projects` with `{ name }`
   - `PATCH v1/projects/:projectId` with `{ name }`
-  - `DELETE v1/projects/:projectId?deleteNotes=true|false`, which runs in one transaction: first the notes whose only project is this one (if asked), then the project.
+  - `DELETE v1/projects/:projectId?deleteNotes=true|false`, which calls `checkProjectAccess` and then runs in one transaction: first the notes whose only project is this one (if asked), then the project. Deleting those notes is a third bulk exception to `checkNoteAccess`, next to the two routes that take a list of ids: it filters by `user_id` and by membership in the checked project, with no per-note check. F2 updates CLAUDE.md's Ownership checks bullet to list it.
   - `GET v1/projects/:projectId/notes`, ordered with Prisma's `orderBy: [{ tier: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }]`. Postgres sorts the enum by its declared order, S first, so no raw SQL is needed.
   - Membership goes in the `notes` module: `PUT` and `DELETE v1/notes/:noteId/projects/:projectId`. Both call `checkNoteAccess` and a new `checkProjectAccess`.
-  - `POST v1/notes` accepts an optional `projectId`. This keeps one create path, so "created already seen" lives in one place. _Rejected:_ `POST v1/projects/:projectId/notes`, which would be a second create path.
+  - `POST v1/notes` accepts an optional `projectId`, and calls `checkProjectAccess` on it before creating the note, so a missing or foreign project gets 403 and no note is created. This keeps one create path, so "created already seen" lives in one place. _Rejected:_ `POST v1/projects/:projectId/notes`, which would be a second create path.
   - Every returned note carries its projects, `GET v1/notes?ids=` included.
 - **@later/types:** `NoteEntity.projects: { id, name }[]`; `ProjectEntity { id, name, createdAt, noteCount }`; an optional `projectId` on `CreateNoteRequestBody`; request and response types for the project routes.
 - **Web:**
@@ -239,7 +239,7 @@ Assumptions marked **(A1)** and so on aren't confirmed yet. They are listed unde
 
 - **One filters shape, end to end (D1).** A `FeedFilters` type in `@later/types`, one DTO, one SQL builder that adds a clause per filter, and one URL parser and serializer on the web side. A new tier-like param is then one field in each of the four.
 - **API:**
-  - `GET v1/feed/notes/order` gets a `GetFeedOrderDto` that declares every param, because the global `ValidationPipe` uses `forbidNonWhitelisted`.
+  - `GET v1/feed/notes/order` gets a `GetFeedOrderDto` that declares every param, because the global `ValidationPipe` uses `forbidNonWhitelisted`. A single `?tier=S` arrives as a string, not a list, so the DTO normalizes `tier` to an array (for example with a `@Transform`) before `@IsArray` and `@IsIn` run.
   - `buildFeedWhereSql(userId, filters)` adds:
     - tier: `n.tier = ANY(…)`;
     - project: `EXISTS` or `NOT EXISTS (SELECT 1 FROM note_projects np WHERE np.note_id = n.id …)`;
