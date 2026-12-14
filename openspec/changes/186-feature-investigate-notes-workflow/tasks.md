@@ -18,7 +18,7 @@ Run the groups in order. Groups 1 and 2 touch different files and could run in p
 
 ## 3. Follow-up issues
 
-- [ ] 3.1 Draft the three issue updates in `openspec/changes/186-feature-investigate-notes-workflow/issues.md`, which stays as a record of what was handed over. Each body is self-contained, because it becomes the follow-up's `ask.md` verbatim. It holds the goal, the usage scenarios it serves (S1 to S4), its requirements and sketch from design.md (F1, F2 or F3), its open assumptions (A1 to A13), what it depends on, links to ADRs 0003 and 0004 and to #186's design.md, and the design canvas link with that follow-up's screens (design.md, under Follow-up changes). The updates:
+- [x] 3.1 Draft the three issue updates in `openspec/changes/186-feature-investigate-notes-workflow/issues.md`, which stays as a record of what was handed over. Each body is self-contained, because it becomes the follow-up's `ask.md` verbatim. It holds the goal, the usage scenarios it serves (S1 to S4), its requirements and sketch from design.md (F1, F2 or F3), its open assumptions (A1 to A13), what it depends on, links to ADRs 0003 and 0004 and to #186's design.md, and the design canvas link with that follow-up's screens (design.md, under Follow-up changes). The updates:
   - #82: retitle to `[feature] Add editing notes`, and fill the body from F1.
   - #155: keep the title, and fill the body from F2.
   - #171: retitle to `[feature] Add feed search and filters`, and fill the body from F3.
@@ -27,9 +27,9 @@ Run the groups in order. Groups 1 and 2 touch different files and could run in p
 
   Verify that every F1 to F3 requirement and every A1 to A13 assumption appears in exactly one draft (A5 in both #155 and #171), and that each draft links the canvas and lists its follow-up's screens
 
-- [ ] 3.2 Show the drafts from 3.1 to the owner, and ask before writing anything to GitHub. On their yes, update the three issues with `gh issue edit <n> --title … --body-file …`. Verify with `gh issue view 82`, `gh issue view 155` and `gh issue view 171` that each title and body matches its draft
-- [ ] 3.3 With the same yes, close the covered issues: `gh issue close 174 --comment "Covered by #155 (see #186's design)"`, the same for 175, and `gh issue close 156 --comment "Covered by #171 (see #186's design)"`. Verify that `gh issue list --state open` no longer lists #174, #175 or #156
-- [ ] 3.4 Gate: `pnpm --filter api exec prisma generate`, `pnpm build`, `pnpm lint` and `openspec validate 186-feature-investigate-notes-workflow --strict` all pass. Commit `186: hand the design over to #82, #155 and #171`
+- [x] 3.2 Show the drafts from 3.1 to the owner, and ask before writing anything to GitHub. On their yes, update the three issues with `gh issue edit <n> --title … --body-file …`. Verify with `gh issue view 82`, `gh issue view 155` and `gh issue view 171` that each title and body matches its draft
+- [x] 3.3 With the same yes, close the covered issues: `gh issue close 174 --comment "Covered by #155 (see #186's design)"`, the same for 175, and `gh issue close 156 --comment "Covered by #171 (see #186's design)"`. Verify that `gh issue list --state open` no longer lists #174, #175 or #156
+- [x] 3.4 Gate: `pnpm --filter api exec prisma generate`, `pnpm build`, `pnpm lint` and `openspec validate 186-feature-investigate-notes-workflow --strict` all pass. Commit `186: hand the design over to #82, #155 and #171`
 
 ## Workflow follow-up
 
