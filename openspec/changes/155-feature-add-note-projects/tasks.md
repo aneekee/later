@@ -67,14 +67,14 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 5. Web: the Projects page
 
-- [ ] 5.1 `features/projects/api/projects.api.ts`, `features/projects/types/projects.types.ts`, `features/projects/const/projects.constants.ts` (`PROJECT_NAME_MAX_LENGTH`) and `store.ts` (reducer and middleware): `projectsApi` with the `projects` query and `createProject`, with the tag and the cache patch in design.md Decision 7. Verify with `pnpm --filter web exec tsc -b`.
-- [ ] 5.2 `features/projects/pages/Projects.page.tsx` with its components, the lazy route in `App.tsx` and the link in `widgets/AppSidebar.tsx`. Verify in the browser on a phone and on desktop:
+- [x] 5.1 `features/projects/api/projects.api.ts`, `features/projects/types/projects.types.ts`, `features/projects/const/projects.constants.ts` (`PROJECT_NAME_MAX_LENGTH`) and `store.ts` (reducer and middleware): `projectsApi` with the `projects` query and `createProject`, with the tag and the cache patch in design.md Decision 7. Verify with `pnpm --filter web exec tsc -b`.
+- [x] 5.2 `features/projects/pages/Projects.page.tsx` with its components, the lazy route in `App.tsx` and the link in `widgets/AppSidebar.tsx`. Verify in the browser on a phone and on desktop:
   - "Projects" with a layers icon sits between Feed and Dashboard, opens the page and is marked as active;
   - rows show names and counts, newest first, with "1 note" for one; a 100-character name is cut; a row's address is `/projects/<id>` (the page itself comes in group 7);
   - Enter and Create each add a project at the top with "0 notes", clear the field and stay on the page; a blank name disables Create and Enter sends nothing; the field takes 100 characters at most;
   - a taken name shows the 409 message as a toast, a request without a response shows "Project create failed", and both keep the text;
   - a user without projects sees the field and "No projects yet"; with the API stopped, the page shows an error, and "Try again" loads the list once it's back.
-- [ ] 5.3 Run the gate.
+- [x] 5.3 Run the gate.
 
 ## 6. Web: chips and the picker on the card
 

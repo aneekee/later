@@ -27,6 +27,11 @@ const NotFoundPage = lazy(() =>
     default: m.NotFoundPage,
   })),
 );
+const ProjectsPage = lazy(() =>
+  import('./features/projects/pages/Projects.page').then((m) => ({
+    default: m.ProjectsPage,
+  })),
+);
 
 export const App = () => {
   return (
@@ -43,6 +48,7 @@ export const App = () => {
           >
             <Route path="/" element={<Navigate to="/feed" replace />} />
             <Route path="/feed" element={<FeedPage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
             <Route path="/dashboard" element={<DashboardPage />} />
           </Route>
           <Route path="/login" element={<LoginPage />} />

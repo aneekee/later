@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router';
-import { LayoutDashboardIcon, NewspaperIcon } from 'lucide-react';
+import { LayersIcon, LayoutDashboardIcon, NewspaperIcon } from 'lucide-react';
 
 import { UserMenu } from '@/features/auth/components/UserMenu';
 
@@ -17,6 +17,8 @@ import {
 
 const navItems = [
   { to: '/feed', label: 'Feed', icon: NewspaperIcon, end: false },
+  // also active on every project page
+  { to: '/projects', label: 'Projects', icon: LayersIcon, end: false },
   {
     to: '/dashboard',
     label: 'Dashboard',
