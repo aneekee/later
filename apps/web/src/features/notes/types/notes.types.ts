@@ -34,3 +34,9 @@ export interface NoteEditorProps {
   onSave: () => void;
   onCancel: () => void;
 }
+
+export interface NoteTierStyle {
+  light: string;
+  dark: string;
+  glow?: boolean;
+}

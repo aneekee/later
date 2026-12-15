@@ -1,19 +1,20 @@
 import { Send } from 'lucide-react';
 import { useRef, useState } from 'react';
 
-import { useCreateNoteMutation } from '@/features/notes/api/notes.api';
-import { NOTE_MAX_LENGTH } from '@/features/notes/const/notes.constants';
 import { Button } from '@/shared/components/ui/button';
 import { Spinner } from '@/shared/components/ui/spinner';
 import { Textarea } from '@/shared/components/ui/textarea';
 import { useDisplayErrorToast } from '@/shared/hooks/useDisplayErrorToast';
+
+import { useCreateNoteMutation } from '../api/notes.api';
+import { NOTE_MAX_LENGTH } from '../const/notes.constants';
 
 /**
  * Creates a note; it's created as seen, so it joins the end of the rotation
  * and doesn't show in the current visit.
  * Pessimistic: the text is cleared only after the note is created
  */
-export const FeedNoteInput = () => {
+export const NoteInput = () => {
   const [content, setContent] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 

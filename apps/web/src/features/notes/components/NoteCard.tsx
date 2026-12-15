@@ -3,8 +3,6 @@ import { PencilIcon, Trash2Icon } from 'lucide-react';
 
 import type { NoteEntity } from '@later/types';
 
-import { NoteEditor } from '@/features/notes/components/NoteEditor';
-import { useNoteEditor } from '@/features/notes/hooks/useNoteEditor';
 import { Button } from '@/shared/components/ui/button';
 import {
   Card,
@@ -16,15 +14,17 @@ import {
 import { formatIsoDateTime } from '@/shared/utils/date.util';
 
 import { useBatchedTier } from '../hooks/useBatchedTier';
-import { DeleteFeedNoteDialog } from './DeleteFeedNoteDialog';
-import { FeedTierSlider } from './FeedTierSlider';
+import { useNoteEditor } from '../hooks/useNoteEditor';
+import { DeleteNoteDialog } from './DeleteNoteDialog';
+import { NoteEditor } from './NoteEditor';
 import { TextWithLinks } from './TextWithLinks';
+import { TierSlider } from './TierSlider';
 
 interface Props {
   item: NoteEntity;
 }
 
-const FeedItemCard = ({ item }: Props) => {
+const NoteCardBase = ({ item }: Props) => {
   const { tier, change, cancel } = useBatchedTier(item);
   const { content, isEditing, toggle, silence, pencilRef, editorProps } =
     useNoteEditor(item);
@@ -54,7 +54,7 @@ const FeedItemCard = ({ item }: Props) => {
         )}
       </CardContent>
       <CardFooter className="justify-between gap-4 py-1">
-        <FeedTierSlider tier={tier} onChange={change} />
+        <TierSlider tier={tier} onChange={change} />
         <div className="flex shrink-0 items-center gap-1">
           <Button
             ref={pencilRef}
@@ -81,7 +81,7 @@ const FeedItemCard = ({ item }: Props) => {
         </div>
       </CardFooter>
       {isDeleteOpen && (
-        <DeleteFeedNoteDialog
+        <DeleteNoteDialog
           item={item}
           open={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
@@ -92,4 +92,4 @@ const FeedItemCard = ({ item }: Props) => {
   );
 };
 
-export const FeedItem = memo(FeedItemCard);
+export const NoteCard = memo(NoteCardBase);

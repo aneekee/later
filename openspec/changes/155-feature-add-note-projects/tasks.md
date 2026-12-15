@@ -61,9 +61,9 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 4. Web: move the note card to `features/notes`
 
-- [ ] 4.1 Move and rename the files and constants in design.md Decision 13's table, and update the imports in `FeedContainer.tsx` and `notes.api.ts`. `NoteInput` takes `projectId`, `placeholder` and `onCreated` in group 7, not here. Verify that `git grep -nE "FeedItem|FeedTierSlider|DeleteFeedNoteDialog|FeedNoteInput|FEED_TIER" -- apps/web` finds nothing, and that `git diff -M` shows only renames, names and imports.
-- [ ] 4.2 `features/notes/api/notes.api.ts`: replace the repeated loops over `feedNotes` with one helper that changes the items of every loaded list (design.md Decision 7), and drop `removeFeedItem` from `feed.utils.ts`. Verify in the browser as U25: a tier change, an edit and a deletion still show on the card, the counter's total drops by 1 only for the deletion, and no order or note request is made.
-- [ ] 4.3 Run the gate.
+- [x] 4.1 Move and rename the files and constants in design.md Decision 13's table, and update the imports in `FeedContainer.tsx` and `notes.api.ts`. `NoteInput` takes `projectId`, `placeholder` and `onCreated` in group 7, not here. Verify that `git grep -nE "FeedItem|FeedTierSlider|DeleteFeedNoteDialog|FeedNoteInput|FEED_TIER" -- apps/web` finds nothing, and that `git diff -M` shows only renames, names and imports.
+- [x] 4.2 `features/notes/api/notes.api.ts`: replace the repeated loops over `feedNotes` with one helper that changes the items of every loaded list (design.md Decision 7), and drop `removeFeedItem` from `feed.utils.ts`. Verify in the browser as U25: a tier change, an edit and a deletion still show on the card, the counter's total drops by 1 only for the deletion, and no order or note request is made.
+- [x] 4.3 Run the gate.
 
 ## 5. Web: the Projects page
 

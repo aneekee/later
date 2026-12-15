@@ -1,6 +1,8 @@
 import { skipToken } from '@reduxjs/toolkit/query/react';
 import { useCallback, useMemo, useRef } from 'react';
 
+import { NoteCard } from '@/features/notes/components/NoteCard';
+import { NoteInput } from '@/features/notes/components/NoteInput';
 import { Spinner } from '@/shared/components/ui/spinner';
 
 import { useFeedNotesInfiniteQuery, useFeedOrderQuery } from '../api/feed.api';
@@ -8,9 +10,7 @@ import { useFeedScrollCounter } from '../hooks/useFeedScrollCounter';
 import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
 import { FeedError } from './FeedError';
-import { FeedItem } from './FeedItem';
 import { FeedLoadMoreError } from './FeedLoadMoreError';
-import { FeedNoteInput } from './FeedNoteInput';
 import { FeedScrollCounter } from './FeedScrollCounter';
 import { FeedSentinel } from './FeedSentinel';
 import { FeedSkeleton } from './FeedSkeleton';
@@ -95,7 +95,7 @@ export const FeedContainer = () => {
       <>
         <div ref={cardsRef} className="flex flex-col gap-3">
           {items.map((item) => (
-            <FeedItem key={item.id} item={item} />
+            <NoteCard key={item.id} item={item} />
           ))}
         </div>
         {isFetchingNextPage && (
@@ -126,7 +126,7 @@ export const FeedContainer = () => {
               <FeedScrollCounter scrolled={scrolled} total={total} />
             ) : null}
           </div>
-          <FeedNoteInput />
+          <NoteInput />
         </header>
         <div className="flex flex-1 flex-col gap-3 px-3 pt-1 pb-3 md:px-4">
           {renderContent()}

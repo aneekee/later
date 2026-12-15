@@ -1,14 +1,15 @@
+import type { ThunkDispatch, UnknownAction } from '@reduxjs/toolkit';
 import { createApi } from '@reduxjs/toolkit/query/react';
 
 import type {
   CreateNoteSuccessResponse,
   DeleteNoteSuccessResponse,
+  NoteEntity,
   SetNoteTierSuccessResponse,
   UpdateNoteSuccessResponse,
 } from '@later/types';
 
 import { feedApiEndpoints } from '@/features/feed/api/feed.api';
-import { removeFeedItem } from '@/features/feed/utils/feed.utils';
 import { baseQueryWithCookies } from '@/shared/api/api';
 import type { RootState } from '@/store';
 
@@ -18,6 +19,31 @@ import type {
   SetNoteTierParams,
   UpdateNoteParams,
 } from '../types/notes.types';
+
+/**
+ * Runs a change on the notes of every loaded feedNotes page, mutates the cache drafts
+ */
+const patchLoadedNotes = (
+  api: {
+    dispatch: ThunkDispatch<RootState, unknown, UnknownAction>;
+    getState: () => unknown;
+  },
+  change: (items: NoteEntity[]) => void,
+) => {
+  feedApiEndpoints.util
+    .selectCachedArgsForQuery(api.getState() as RootState, 'feedNotes')
+    .forEach((args) => {
+      api.dispatch(
+        feedApiEndpoints.util.updateQueryData('feedNotes', args, (draft) => {
+          draft.pages.forEach((page) => {
+            if (page.data) {
+              change(page.data.items);
+            }
+          });
+        }),
+      );
+    });
+};
 
 /**
  * Refetching the feed would start a new visit (see feedApi), so these mutations
@@ -59,31 +85,17 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
       // no tags: the feed is never refetched, the confirmed tier is patched into the cache,
       // so a remounted card starts from it
       async onQueryStarted(params, api) {
-        const { dispatch, queryFulfilled } = api;
-
         try {
-          const { data } = await queryFulfilled;
+          const { data } = await api.queryFulfilled;
           const tier = data.data?.tier ?? params.body.tier;
 
-          feedApiEndpoints.util
-            .selectCachedArgsForQuery(api.getState() as RootState, 'feedNotes')
-            .forEach((args) => {
-              dispatch(
-                feedApiEndpoints.util.updateQueryData(
-                  'feedNotes',
-                  args,
-                  (draft) => {
-                    draft.pages.forEach((page) => {
-                      page.data?.items.forEach((item) => {
-                        if (item.id === params.noteId) {
-                          item.tier = tier;
-                        }
-                      });
-                    });
-                  },
-                ),
-              );
+          patchLoadedNotes(api, (items) => {
+            items.forEach((item) => {
+              if (item.id === params.noteId) {
+                item.tier = tier;
+              }
             });
+          });
         } catch {
           // the caller reverts and shows the error
         }
@@ -101,31 +113,17 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
       // no tags: the feed is never refetched, the saved text is patched into the cache.
       // Only the content: the returned tier could be older than a tier change still in flight
       async onQueryStarted(params, api) {
-        const { dispatch, queryFulfilled } = api;
-
         try {
-          const { data } = await queryFulfilled;
+          const { data } = await api.queryFulfilled;
           const content = data.data?.content ?? params.body.content;
 
-          feedApiEndpoints.util
-            .selectCachedArgsForQuery(api.getState() as RootState, 'feedNotes')
-            .forEach((args) => {
-              dispatch(
-                feedApiEndpoints.util.updateQueryData(
-                  'feedNotes',
-                  args,
-                  (draft) => {
-                    draft.pages.forEach((page) => {
-                      page.data?.items.forEach((item) => {
-                        if (item.id === params.noteId) {
-                          item.content = content;
-                        }
-                      });
-                    });
-                  },
-                ),
-              );
+          patchLoadedNotes(api, (items) => {
+            items.forEach((item) => {
+              if (item.id === params.noteId) {
+                item.content = content;
+              }
             });
+          });
         } catch {
           // the caller keeps the draft and shows the error
         }
@@ -146,17 +144,12 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
         try {
           await queryFulfilled;
 
-          feedApiEndpoints.util
-            .selectCachedArgsForQuery(api.getState() as RootState, 'feedNotes')
-            .forEach((args) => {
-              dispatch(
-                feedApiEndpoints.util.updateQueryData(
-                  'feedNotes',
-                  args,
-                  (draft) => removeFeedItem(draft.pages, params.noteId),
-                ),
-              );
-            });
+          patchLoadedNotes(api, (items) => {
+            const index = items.findIndex((item) => item.id === params.noteId);
+            if (index !== -1) {
+              items.splice(index, 1);
+            }
+          });
 
           // ids stay, so the positions of the notes don't move
           dispatch(

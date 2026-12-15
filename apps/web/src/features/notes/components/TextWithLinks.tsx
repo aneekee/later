@@ -1,4 +1,4 @@
-import { URL_REGEX } from '../const/feed.constants';
+import { URL_REGEX } from '../const/notes.constants';
 
 interface Props {
   text: string;

@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { NoteEntity, NoteTier } from '@later/types';
 
-import { useSetNoteTierMutation } from '@/features/notes/api/notes.api';
 import { useDisplayErrorToast } from '@/shared/hooks/useDisplayErrorToast';
 
-import { FEED_TIER_DEBOUNCE_MS } from '../const/feed.constants';
+import { useSetNoteTierMutation } from '../api/notes.api';
+import { NOTE_TIER_DEBOUNCE_MS } from '../const/notes.constants';
 
 /**
  * Optimistic note tier. Changes are batched: one request with the latest value
@@ -91,7 +91,7 @@ export const useBatchedTier = (item: NoteEntity) => {
       debounceRef.current = window.setTimeout(() => {
         debounceRef.current = undefined;
         void send();
-      }, FEED_TIER_DEBOUNCE_MS);
+      }, NOTE_TIER_DEBOUNCE_MS);
     },
     [send],
   );

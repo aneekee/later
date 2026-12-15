@@ -15,9 +15,3 @@ export interface GetFeedNotesParams {
 export interface MarkNotesSeenParams {
   body: MarkNotesSeenRequestBody;
 }
-
-export interface FeedTierStyle {
-  light: string;
-  dark: string;
-  glow?: boolean;
-}
