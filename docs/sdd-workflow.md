@@ -4,7 +4,7 @@
   - the `openspec` CLI 1.15.x is first on PATH (`openspec --version`);
   - `openspec/config.yaml` is filled in;
   - `CONTEXT.md` exists.
-- **Specs grow change by change.** There's no baseline. A capability (`auth`, `notes`, `feed`, `dashboard`) gets its spec from the first change that touches it (see "A capability has no spec yet" under Variants).
+- **Specs grow change by change.** There's no baseline. A capability (`auth`, `notes`, `projects`, `feed`, `dashboard`) gets its spec from the first change that touches it (see "A capability has no spec yet" under Variants).
 - **Roles:** **you** are the owner: you decide, review and merge. **Claude** is the agent in a Claude Code session.
 - The running example is a made-up feature, `170-feature-edit-notes`. The full example is at the end.
 
@@ -117,7 +117,7 @@ Read in this order, and stop at the first artifact that's wrong: everything afte
 **`proposal.md`**
 
 - [ ] Every point in `ask.md` is either in What Changes or under Out of scope.
-- [ ] The capabilities use the existing names (`auth`, `notes`, `feed`, `dashboard`), with no near-duplicates (e.g. `note-editing` next to `notes`). `openspec list --specs` shows which of them have a spec yet.
+- [ ] The capabilities use the existing names (`auth`, `notes`, `projects`, `feed`, `dashboard`), with no near-duplicates (e.g. `note-editing` next to `notes`). `openspec list --specs` shows which of them have a spec yet.
 - [ ] Impact names the api, web, types and DB parts the change touches.
 
 **`specs/`** (this is the part that outlives the change)

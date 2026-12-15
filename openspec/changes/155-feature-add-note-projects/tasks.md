@@ -31,15 +31,15 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 2. API: create, list and rename projects
 
-- [ ] 2.1 `packages/types/src/projects.ts` (new, exported from `index.ts`): the types for listing, creating and renaming projects (design.md, Types). Verify with `pnpm --filter api exec tsc --noEmit` after 2.2.
-- [ ] 2.2 `apps/api/src/projects/` (`projects.module.ts`, `projects.controller.ts`, `projects.service.ts`, `projects.dto.ts`, `projects.types.ts`, `projects.utils.ts`, `projects.constants.ts`) and `app.module.ts`: `GET`, `POST` and `PATCH v1/projects`, and `checkProjectAccess`, with the service exported from the module (design.md Decisions 2 and 3). Verify with curl as U25:
+- [x] 2.1 `packages/types/src/projects.ts` (new, exported from `index.ts`): the types for listing, creating and renaming projects (design.md, Types). Verify with `pnpm --filter api exec tsc --noEmit` after 2.2.
+- [x] 2.2 `apps/api/src/projects/` (`projects.module.ts`, `projects.controller.ts`, `projects.service.ts`, `projects.dto.ts`, `projects.types.ts`, `projects.utils.ts`, `projects.constants.ts`) and `app.module.ts`: `GET`, `POST` and `PATCH v1/projects`, and `checkProjectAccess`, with the service exported from the module (design.md Decisions 2 and 3). Verify with curl as U25:
   - creating `"  React best practices "` gives 201, the trimmed name and `noteCount` 0; 100 characters give 201; 101, `""`, `"   "`, `{}`, a null character and an extra `color` give 400 with the messages in the projects spec and create nothing;
   - a taken name in another case, Polish and Cyrillic included, gives 409 `"You already have a project with this name"` on create and on rename; two creates of "Rust" and "rust" sent at the same time give one 201 and one 409, which also shows that the code `P2002` is caught; a name only UX has gives 201;
   - a rename gives 200 with the trimmed name and the same `createdAt` and `noteCount`; changing only the case gives 200;
   - the list is newest first, holds no project of UX, and is empty for a new user;
   - renaming UX's project or a made-up id gives 403 `"You don't have access to this project"` and changes nothing; without a cookie, all three routes give 401.
-- [ ] 2.3 Docs: name `projects` in the lists of capabilities in `CLAUDE.md`, `openspec/config.yaml` (the proposal rule) and `docs/sdd-workflow.md` (lines 7 and 120), and mention projects and the two tables in `CLAUDE.md`'s "What this is" and "One database". Verify with `git grep -n "dashboard" -- CLAUDE.md openspec/config.yaml docs/sdd-workflow.md` that no list of capabilities misses it.
-- [ ] 2.4 Run the gate, and check that Swagger (`/api/docs`) shows the three routes with their bodies.
+- [x] 2.3 Docs: name `projects` in the lists of capabilities in `CLAUDE.md`, `openspec/config.yaml` (the proposal rule) and `docs/sdd-workflow.md` (lines 7 and 120), and mention projects and the two tables in `CLAUDE.md`'s "What this is" and "One database". Verify with `git grep -n "dashboard" -- CLAUDE.md openspec/config.yaml docs/sdd-workflow.md` that no list of capabilities misses it.
+- [x] 2.4 Run the gate, and check that Swagger (`/api/docs`) shows the three routes with their bodies.
 
 ## 3. API: notes in projects
 

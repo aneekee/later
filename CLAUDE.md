@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-"Later" is a feed-like notes app. Users create, edit, tier and delete notes, and work through their stalest notes in a feed. A dashboard shows the total number of notes. The domain terms are defined in `CONTEXT.md`.
+"Later" is a feed-like notes app. Users create, edit, tier and delete notes, and work through their stalest notes in a feed. They gather notes on one topic into projects. A dashboard shows the total number of notes. The domain terms are defined in `CONTEXT.md`.
 
 It's a pnpm + Turborepo monorepo (Node >= 20.19, pnpm 9):
 
@@ -50,7 +50,7 @@ CI (`.github/workflows/ci.yaml`) runs `prisma generate`, `turbo build` and `turb
 - **Auth is global and on by default.** `AuthGuard` is registered as `APP_GUARD`. It reads a JWT from the `access_token` cookie and sets `req['user']`. Use `@Public()` to opt a route out. Controllers get the user id from `req['user']?.id`.
 - The global `ValidationPipe` uses `whitelist` + `forbidNonWhitelisted` + `transform`, so a DTO must declare every field the client sends.
 - **Ownership checks:** `NotesService.checkNoteAccess` (a missing note or someone else's note → 403). Every write path to a note must call it. The exception is the two routes that take a list of ids (`GET v1/notes?ids=` and `POST v1/feed/notes/seen`): they filter by `id IN (…) AND user_id = …` instead, so a missing or foreign id is skipped and can't block the rest.
-- **One database.** Postgres (Prisma, `prisma/schema.prisma`) holds the domain data (`users`, `notes` and `text_notes`; a note is a `Note` with a `TextNote`) and performance analytics: `PerformanceInterceptor` (global `APP_INTERCEPTOR`) records the duration of every request into `performance_events` through `PerformanceAnalyticsService`. Stats are computed from the domain tables only.
+- **One database.** Postgres (Prisma, `prisma/schema.prisma`) holds the domain data (`users`, `notes`, `text_notes`, `projects` and `note_projects`; a note is a `Note` with a `TextNote`, and a `NoteProject` puts a note in a `Project`) and performance analytics: `PerformanceInterceptor` (global `APP_INTERCEPTOR`) records the duration of every request into `performance_events` through `PerformanceAnalyticsService`. Stats are computed from the domain tables only.
 - Prisma generates DROP/CREATE for a renamed model or column, which loses the data. Create such migrations with `--create-only` and hand-write `ALTER … RENAME` statements (see `prisma/migrations/*_rename_messages_to_notes`).
 - The Prisma client is generated into `apps/api/generated/prisma` (gitignored) and imported as `generated/prisma/client`.
 - `src/prisma/DEV__prisma.service.ts` is a drop-in `PrismaService` that logs every query with its inlined params to `logs/prisma-queries.log`. Swap it in by hand for SQL performance work. `sql/backfills/` holds one-off data scripts that the owner runs by hand.
@@ -69,7 +69,7 @@ CI (`.github/workflows/ci.yaml`) runs `prisma generate`, `turbo build` and `turb
 
 - Branches are named `<issue#>-<type>-<slug>` (e.g. `150-feature-add-deleting-notes-from-feed`), and PRs are squash-merged with that name.
 - **Spec-driven development with OpenSpec** (`openspec/`). The `openspec` CLI 1.15.x must be first on PATH; the machine-wide profile is core + `continue` + `verify`, with delivery `both`.
-  - `openspec/specs/<capability>/spec.md` is the agreed current behavior. The capabilities are `auth`, `notes`, `feed` and `dashboard`, and each one gets its spec from the first change that touches it. Read the relevant spec, if there is one, before you change behavior.
+  - `openspec/specs/<capability>/spec.md` is the agreed current behavior. The capabilities are `auth`, `notes`, `projects`, `feed` and `dashboard`, and each one gets its spec from the first change that touches it. Read the relevant spec, if there is one, before you change behavior.
   - Each piece of work is one change, `openspec/changes/<branch-name>/`, holding `ask.md` (the raw ask), `proposal.md`, delta `specs/`, `design.md` and `tasks.md`.
   - The loop: `/opsx:explore` + grilling → `/opsx:propose <branch-name>` → review → `/opsx:apply` in a fresh session → `/opsx:verify` → `/opsx:archive`, as the PR's last commit. The step-by-step runbook is `docs/sdd-workflow.md`.
   - A change with no behavior change (tooling, docs, pure refactor) sets `skip_specs: true` in its `.openspec.yaml`.
