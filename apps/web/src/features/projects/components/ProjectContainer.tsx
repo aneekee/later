@@ -60,13 +60,20 @@ export const ProjectContainer = ({ projectId }: Props) => {
     }
 
     // a card taken out of the project stays in the list until the next load
-    const noteCount = items.filter((item) =>
+    const projectItems = items.filter((item) =>
       item.projects.some(({ id }) => id === projectId),
+    );
+    const onlyHereCount = projectItems.filter(
+      (item) => item.projects.length === 1,
     ).length;
 
     return (
       <>
-        <ProjectHeader project={project} noteCount={noteCount} />
+        <ProjectHeader
+          project={project}
+          noteCount={projectItems.length}
+          onlyHereCount={onlyHereCount}
+        />
         <NoteInput
           projectId={projectId}
           placeholder="Add a note to this project…"
