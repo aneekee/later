@@ -3,6 +3,8 @@ import { PencilIcon, Trash2Icon } from 'lucide-react';
 
 import type { NoteEntity } from '@later/types';
 
+import { ProjectChips } from '@/features/projects/components/ProjectChips';
+import { ProjectPicker } from '@/features/projects/components/ProjectPicker';
 import { Button } from '@/shared/components/ui/button';
 import {
   Card,
@@ -15,6 +17,7 @@ import { formatIsoDateTime } from '@/shared/utils/date.util';
 
 import { useBatchedTier } from '../hooks/useBatchedTier';
 import { useNoteEditor } from '../hooks/useNoteEditor';
+import { useNoteProjects } from '../hooks/useNoteProjects';
 import { DeleteNoteDialog } from './DeleteNoteDialog';
 import { NoteEditor } from './NoteEditor';
 import { TextWithLinks } from './TextWithLinks';
@@ -28,11 +31,17 @@ const NoteCardBase = ({ item }: Props) => {
   const { tier, change, cancel } = useBatchedTier(item);
   const { content, isEditing, toggle, silence, pencilRef, editorProps } =
     useNoteEditor(item);
+  const {
+    projects,
+    toggle: toggleProject,
+    silence: silenceProjects,
+  } = useNoteProjects(item);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const onBeforeDelete = () => {
     cancel();
     silence();
+    silenceProjects();
   };
 
   return (
@@ -53,6 +62,11 @@ const NoteCardBase = ({ item }: Props) => {
           </p>
         )}
       </CardContent>
+      {projects.length > 0 && (
+        <CardContent>
+          <ProjectChips projects={projects} />
+        </CardContent>
+      )}
       <CardFooter className="justify-between gap-4 py-1">
         <TierSlider tier={tier} onChange={change} />
         <div className="flex shrink-0 items-center gap-1">
@@ -68,6 +82,11 @@ const NoteCardBase = ({ item }: Props) => {
           >
             <PencilIcon />
           </Button>
+          <ProjectPicker
+            noteText={content}
+            tickedProjects={projects}
+            onToggle={toggleProject}
+          />
           <Button
             variant="ghost"
             size="icon-sm"

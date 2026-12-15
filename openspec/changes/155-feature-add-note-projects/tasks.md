@@ -20,7 +20,7 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 - **Servers:** start `api` and `web` from `.claude/launch.json` (ports 3000 and 5175), with local Postgres running (`docker compose up -d` in `apps/api`).
 - **Test users:** register new ones with curl, set `is_verified` in the database, then log in with a cookie jar (it lasts 15 minutes). **U25** owns 25 notes; **UX** owns one note and one project, for the 403 checks.
 - **Database checks:** `docker exec -i later-postgres-1 psql -U postgres -d later -X`.
-- **Slow or failing requests:** a temporary API middleware that delays a route by a few seconds, or makes it fail with 500 or without a response. Remove it after each group's checks, and check that `git diff` doesn't hold it.
+- **Slow or failing requests:** a temporary API middleware that delays a route by a few seconds, or makes it fail with 500 or without a response. Remove it after each group's checks, and check that `git diff` doesn't hold it. _Applied differently: the slow and failing requests were made by overriding `fetch` in the test page, so the API never got a temporary middleware._
 - **Phone** means 375×812 and **desktop** 1280×800 in the browser pane.
 
 ## 1. Database
@@ -78,28 +78,28 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 6. Web: chips and the picker on the card
 
-- [ ] 6.1 In `apps/web`, run `shadcn add popover checkbox`. Fix the `cn` import in both files, remove the `cn` package it adds, and refuse to overwrite existing files. Verify that `git status` shows only the two new files under `shared/components/ui`, and that `package.json` and the lockfile didn't change.
-- [ ] 6.2 `features/notes/api/notes.api.ts` and `types/notes.types.ts`: `addNoteToProject` and `removeNoteFromProject`, which patch one entry in `projects` in every loaded list. `features/notes/hooks/useNoteProjects.ts`: design.md Decision 6, with a missing `projects` treated as empty. Verify with `pnpm --filter web exec tsc -b`.
-- [ ] 6.3 `features/projects/components/ProjectChips.tsx` and `features/notes/components/NoteCard.tsx`: the chips as labels (design.md Decision 9). Verify in the browser on the feed, with notes in 0, 1, 2 and 5 projects: order as added, and no chip row without projects; on desktop all 5 show and wrap; on a phone two show with "+3", which expands only that card, and a card with 2 has no "+N"; a 100-character name is cut on one line with its full name as the title; tapping a chip does nothing; `read_page` shows the chips as text.
-- [ ] 6.4 `features/projects/components/ProjectPicker.tsx` (trigger, popover or sheet) and its list, added to `NoteCard.tsx` between the edit and delete buttons (design.md Decision 10). Verify in the browser:
+- [x] 6.1 In `apps/web`, run `shadcn add popover checkbox`. Fix the `cn` import in both files, remove the `cn` package it adds, and refuse to overwrite existing files. Verify that `git status` shows only the two new files under `shared/components/ui`, and that `package.json` and the lockfile didn't change.
+- [x] 6.2 `features/notes/api/notes.api.ts` and `types/notes.types.ts`: `addNoteToProject` and `removeNoteFromProject`, which patch one entry in `projects` in every loaded list. `features/notes/hooks/useNoteProjects.ts`: design.md Decision 6, with a missing `projects` treated as empty. Verify with `pnpm --filter web exec tsc -b`.
+- [x] 6.3 `features/projects/components/ProjectChips.tsx` and `features/notes/components/NoteCard.tsx`: the chips as labels (design.md Decision 9). Verify in the browser on the feed, with notes in 0, 1, 2 and 5 projects: order as added, and no chip row without projects; on desktop all 5 show and wrap; on a phone two show with "+3", which expands only that card, and a card with 2 has no "+N"; a 100-character name is cut on one line with its full name as the title; tapping a chip does nothing; `read_page` shows the chips as text.
+- [x] 6.4 `features/projects/components/ProjectPicker.tsx` (trigger, popover or sheet) and its list, added to `NoteCard.tsx` between the edit and delete buttons (design.md Decision 10). Verify in the browser:
   - the footer shows edit, "Projects", delete in that order on a phone and on desktop;
   - desktop: a popover opens by the button with the search field focused; phone: a sheet about 90% of the screen's height opens with the search field on top and not focused;
   - with projects A, B, C, D (newest first) and the note in B and D, it lists B, D, A, C; ticking C moves nothing; opening it again lists B, C, D, A;
   - "REACT" finds only "React best practices"; opening the picker again shows an empty field and all projects;
   - `read_page` shows each row as a checkbox with the project's name; with the list request failing, an error with "Try again" shows.
-- [ ] 6.5 Verify ticking in the browser, reading the network tab:
+- [x] 6.5 Verify ticking in the browser, reading the network tab:
   - a tick and an untick show at once on the card and in the picker, send one request each and leave the picker open; with slow requests, three ticks are sent without waiting for each other;
   - with a slow request, tick then untick: the second request starts after the first ends, and the note ends up out of the project;
   - a project deleted in another tab shows the 403 message and reverts; with two ticks of which the second gets no response, the first stays and "Couldn't change the note's projects" shows;
   - with a slow request that fails, confirming the note's deletion first shows no toast about projects;
   - the card keeps its place, the counter's total doesn't change, and no order or note request is made; a tier change, an edit and a tick sent together all show in the end; a tick during an edit keeps the editor and its draft.
-- [ ] 6.6 The picker's "Create '…'" (design.md Decision 11). Verify in the browser:
+- [x] 6.6 The picker's "Create '…'" (design.md Decision 11). Verify in the browser:
   - a new name shows it, and choosing it creates and ticks the project, keeps the picker open, removes the option and adds the chip;
   - with "React", typing "rEACT" shows no option; with "React best practices", typing "react" shows the project and the option, and Enter creates nothing; with no match, Enter creates and ticks; with the list loading or failed, there is no option;
   - a name taken in another tab shows the 409 message and keeps the text; when adding the note fails, the project stays unticked, the card has no chip and a toast shows.
-- [ ] 6.7 Check in the browser that a note created in the feed's input sends no `projectId`, and that the Projects page shows the new count after a tick in the feed.
-- [ ] 6.8 `CLAUDE.md`: the feed cache rule names project changes (they patch only `projects`). Verify by reading it against `notes.api.ts`.
-- [ ] 6.9 Run the gate.
+- [x] 6.7 Check in the browser that a note created in the feed's input sends no `projectId`, and that the Projects page shows the new count after a tick in the feed.
+- [x] 6.8 `CLAUDE.md`: the feed cache rule names project changes (they patch only `projects`). Verify by reading it against `notes.api.ts`.
+- [x] 6.9 Run the gate.
 
 ## 7. Web: the project page
 

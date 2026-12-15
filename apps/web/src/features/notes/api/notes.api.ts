@@ -2,9 +2,11 @@ import type { ThunkDispatch, UnknownAction } from '@reduxjs/toolkit';
 import { createApi } from '@reduxjs/toolkit/query/react';
 
 import type {
+  AddNoteToProjectSuccessResponse,
   CreateNoteSuccessResponse,
   DeleteNoteSuccessResponse,
   NoteEntity,
+  RemoveNoteFromProjectSuccessResponse,
   SetNoteTierSuccessResponse,
   UpdateNoteSuccessResponse,
 } from '@later/types';
@@ -14,8 +16,10 @@ import { baseQueryWithCookies } from '@/shared/api/api';
 import type { RootState } from '@/store';
 
 import type {
+  AddNoteToProjectParams,
   CreateNoteParams,
   DeleteNoteParams,
+  RemoveNoteFromProjectParams,
   SetNoteTierParams,
   UpdateNoteParams,
 } from '../types/notes.types';
@@ -49,7 +53,8 @@ const patchLoadedNotes = (
  * Refetching the feed would start a new visit (see feedApi), so these mutations
  * patch the feed cache with updateQueryData, never invalidate or refetch it.
  * Each patch writes only the field it changed: a tier change writes the tier,
- * an edit writes the content, so the two never overwrite each other.
+ * an edit writes the content, a project change writes one entry of the projects,
+ * so they never overwrite each other.
  */
 export const notesApi = createApi({
   reducerPath: 'notesApi',
@@ -111,7 +116,7 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
         };
       },
       // no tags: the feed is never refetched, the saved text is patched into the cache.
-      // Only the content: the returned tier could be older than a tier change still in flight
+      // Only the content: the returned tier and projects could be older than a change still in flight
       async onQueryStarted(params, api) {
         try {
           const { data } = await api.queryFulfilled;
@@ -169,6 +174,68 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
         }
       },
     }),
+
+    addNoteToProject: builder.mutation<
+      AddNoteToProjectSuccessResponse,
+      AddNoteToProjectParams
+    >({
+      query: (params) => {
+        return {
+          url: `v1/notes/${params.noteId}/projects/${params.project.id}`,
+          method: 'PUT',
+        };
+      },
+      // no tags: the feed is never refetched, the project is patched into the cache,
+      // last, as the API returns it
+      async onQueryStarted(params, api) {
+        try {
+          await api.queryFulfilled;
+
+          patchLoadedNotes(api, (items) => {
+            items.forEach((item) => {
+              if (
+                item.id === params.noteId &&
+                !item.projects.some(({ id }) => id === params.project.id)
+              ) {
+                item.projects.push(params.project);
+              }
+            });
+          });
+        } catch {
+          // the caller reverts and shows the error
+        }
+      },
+    }),
+
+    removeNoteFromProject: builder.mutation<
+      RemoveNoteFromProjectSuccessResponse,
+      RemoveNoteFromProjectParams
+    >({
+      query: (params) => {
+        return {
+          url: `v1/notes/${params.noteId}/projects/${params.projectId}`,
+          method: 'DELETE',
+        };
+      },
+      // no tags: the feed is never refetched, the project is removed from the note in the cache
+      async onQueryStarted(params, api) {
+        try {
+          await api.queryFulfilled;
+
+          patchLoadedNotes(api, (items) => {
+            items.forEach((item) => {
+              if (item.id === params.noteId) {
+                item.projects = item.projects.filter(
+                  ({ id }) => id !== params.projectId,
+                );
+              }
+            });
+          });
+        } catch {
+          // the caller reverts and shows the error
+        }
+      },
+    }),
   }),
 });
 
@@ -177,4 +244,6 @@ export const {
   useSetNoteTierMutation,
   useUpdateNoteMutation,
   useDeleteNoteMutation,
+  useAddNoteToProjectMutation,
+  useRemoveNoteFromProjectMutation,
 } = notesApiEndpoints;
