@@ -124,9 +124,11 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 9. Final checks
 
-- [ ] 9.1 Large project: seed a project with 200 notes of mixed tiers and lengths, a third of them in 3 or more projects, and open it on a phone-sized screen with the CPU throttled 4×, if the browser allows it. Verify: one notes request; all 200 cards are there; scrolling to the end, a tier change, opening the picker, an edit and adding a note respond without a visible freeze. Write the measured load time under this task. If it's slow, stop and report it to the owner instead of adding paging.
-- [ ] 9.2 Phone keyboard: on the iOS Simulator or a real phone, open the picker's sheet. The keyboard stays closed until the search field is tapped, and then the field and the first rows stay visible above it. If neither is available, say so under this task and leave the check to the owner.
-- [ ] 9.3 Walk through scenarios S1, S3 and S4 of `ask.md` in the browser from start to end, then run `openspec validate 155-feature-add-note-projects --strict` and the gate, and check that no temporary middleware is left in `git diff main`.
+- [x] 9.1 Large project: seed a project with 200 notes of mixed tiers and lengths, a third of them in 3 or more projects, and open it on a phone-sized screen with the CPU throttled 4×, if the browser allows it. Verify: one notes request; all 200 cards are there; scrolling to the end, a tier change, opening the picker, an edit and adding a note respond without a visible freeze. Write the measured load time under this task. If it's slow, stop and report it to the owner instead of adding paging.
+  - Measured on 375×812 in a headless Chromium with the CPU throttled 4× (the in-app browser can't throttle), with the API on the same machine, so without a phone's network. The production build opens the page with all 200 cards in about 0.7 s (0.83 to 0.85 s the first time). The notes request takes about 15 ms of it. The dev build takes 1.8 s.
+  - After that, scrolling to the end, a tier change, a tick and an edit block nothing (slowest frame 25 ms). Three actions have one short pause: opening the picker's sheet 0.3 s, closing it 0.2 s, adding a note 0.2 s. Judged not slow, so nothing was added. Not tried on a real phone.
+- [ ] 9.2 **Not done, left to the owner** (no Xcode or iOS Simulator on this machine). Phone keyboard: on the iOS Simulator or a real phone, open the picker's sheet. The keyboard stays closed until the search field is tapped, and then the field and the first rows stay visible above it. If neither is available, say so under this task and leave the check to the owner.
+- [x] 9.3 Walk through scenarios S1, S3 and S4 of `ask.md` in the browser from start to end, then run `openspec validate 155-feature-add-note-projects --strict` and the gate, and check that no temporary middleware is left in `git diff main`.
 
 ## Workflow follow-up
 
