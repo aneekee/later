@@ -1,6 +1,9 @@
+import type { RefObject } from 'react';
+
 import type {
   CreateNoteRequestBody,
   SetNoteTierRequestBody,
+  UpdateNoteRequestBody,
 } from '@later/types';
 
 export interface CreateNoteParams {
@@ -12,6 +15,22 @@ export interface SetNoteTierParams {
   body: SetNoteTierRequestBody;
 }
 
+export interface UpdateNoteParams {
+  noteId: string;
+  body: UpdateNoteRequestBody;
+}
+
 export interface DeleteNoteParams {
   noteId: string;
+}
+
+// what useNoteEditor gives NoteEditor
+export interface NoteEditorProps {
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
+  draft: string;
+  isSaving: boolean;
+  canSave: boolean;
+  onDraftChange: (draft: string) => void;
+  onSave: () => void;
+  onCancel: () => void;
 }

@@ -1,8 +1,10 @@
 import { memo, useState } from 'react';
-import { Trash2Icon } from 'lucide-react';
+import { PencilIcon, Trash2Icon } from 'lucide-react';
 
 import type { NoteEntity } from '@later/types';
 
+import { NoteEditor } from '@/features/notes/components/NoteEditor';
+import { useNoteEditor } from '@/features/notes/hooks/useNoteEditor';
 import { Button } from '@/shared/components/ui/button';
 import {
   Card,
@@ -24,7 +26,14 @@ interface Props {
 
 const FeedItemCard = ({ item }: Props) => {
   const { tier, change, cancel } = useBatchedTier(item);
+  const { content, isEditing, toggle, silence, pencilRef, editorProps } =
+    useNoteEditor(item);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+
+  const onBeforeDelete = () => {
+    cancel();
+    silence();
+  };
 
   return (
     <Card className="gap-2">
@@ -36,29 +45,47 @@ const FeedItemCard = ({ item }: Props) => {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="whitespace-pre-wrap wrap-anywhere">
-          <TextWithLinks text={item.content} />
-        </p>
+        {isEditing ? (
+          <NoteEditor {...editorProps} />
+        ) : (
+          <p className="whitespace-pre-wrap wrap-anywhere">
+            <TextWithLinks text={content} />
+          </p>
+        )}
       </CardContent>
       <CardFooter className="justify-between gap-4 py-1">
         <FeedTierSlider tier={tier} onChange={change} />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Delete note"
-          title="Delete note"
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-          onClick={() => setIsDeleteOpen(true)}
-        >
-          <Trash2Icon />
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            ref={pencilRef}
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Edit note"
+            title="Edit note"
+            aria-pressed={isEditing}
+            className="aria-pressed:bg-muted aria-pressed:text-foreground dark:aria-pressed:bg-muted/50"
+            onClick={toggle}
+          >
+            <PencilIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Delete note"
+            title="Delete note"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
+            onClick={() => setIsDeleteOpen(true)}
+          >
+            <Trash2Icon />
+          </Button>
+        </div>
       </CardFooter>
       {isDeleteOpen && (
         <DeleteFeedNoteDialog
           item={item}
           open={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
-          onBeforeDelete={cancel}
+          onBeforeDelete={onBeforeDelete}
         />
       )}
     </Card>

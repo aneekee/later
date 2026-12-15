@@ -8,6 +8,7 @@ import {
   DeleteNoteServiceDto,
   GetNotesServiceDto,
   SetNoteTierServiceDto,
+  UpdateNoteServiceDto,
 } from './notes.types';
 import { NOTE_SELECT, mapToNoteEntity } from './notes.utils';
 
@@ -78,6 +79,30 @@ export class NotesService {
     });
 
     return { id: note.id, tier: dto.tier };
+  }
+
+  /**
+   * Replaces the note text, returns the stored note.
+   * Only the text is written: the tier, seenAt and createdAt stay,
+   * so the note keeps its place in the rotation
+   */
+  async updateNote(dto: UpdateNoteServiceDto) {
+    await this.checkNoteAccess({
+      userId: dto.userId,
+      noteId: dto.noteId,
+    });
+
+    const note = await this.prismaService.note.update({
+      where: { id: dto.noteId },
+      data: {
+        textNote: {
+          update: { content: dto.content },
+        },
+      },
+      select: NOTE_SELECT,
+    });
+
+    return mapToNoteEntity(note);
   }
 
   async deleteNote(dto: DeleteNoteServiceDto) {
