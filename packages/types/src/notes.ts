@@ -6,11 +6,19 @@ import type { BaseSuccessResponse } from "./shared";
  */
 export type NoteTier = "S" | "A" | "B" | "C" | "D";
 
+// a project a note is in
+export type NoteProjectEntity = {
+  id: string;
+  name: string;
+};
+
 export type NoteEntity = {
   id: string;
   content: string;
   createdAt: string;
   tier: NoteTier;
+  // in the order the note was added to them
+  projects: NoteProjectEntity[];
 };
 
 // get notes
@@ -27,6 +35,7 @@ export interface GetNotesSuccessResponse extends BaseSuccessResponse<{
 
 export interface CreateNoteRequestBody {
   content: string;
+  projectId?: string;
 }
 
 export interface CreateNoteSuccessResponse extends BaseSuccessResponse<NoteEntity> {}
@@ -55,3 +64,11 @@ export interface UpdateNoteSuccessResponse extends BaseSuccessResponse<NoteEntit
 // delete note
 
 export interface DeleteNoteSuccessResponse extends BaseSuccessResponse {}
+
+// add note to project
+
+export interface AddNoteToProjectSuccessResponse extends BaseSuccessResponse {}
+
+// remove note from project
+
+export interface RemoveNoteFromProjectSuccessResponse extends BaseSuccessResponse {}

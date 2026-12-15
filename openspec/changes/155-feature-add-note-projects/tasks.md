@@ -43,21 +43,21 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 3. API: notes in projects
 
-- [ ] 3.1 `packages/types/src/notes.ts` and `projects.ts`: the rest of design.md's Types. `apps/api/src/notes/notes.utils.ts` and `notes.types.ts`: `NOTE_SELECT` and `mapToNoteEntity` return `projects`, ordered by when they were added. Verify with curl that `GET v1/notes?ids=`, create and edit return `projects`, and `[]` for a note in none.
-- [ ] 3.2 `apps/api/src/notes/` (`notes.module.ts`, `notes.controller.ts`, `notes.service.ts`, `notes.types.ts`): `PUT` and `DELETE v1/notes/:noteId/projects/:projectId` (design.md Decision 3). Verify with curl as U25:
+- [x] 3.1 `packages/types/src/notes.ts` and `projects.ts`: the rest of design.md's Types. `apps/api/src/notes/notes.utils.ts` and `notes.types.ts`: `NOTE_SELECT` and `mapToNoteEntity` return `projects`, ordered by when they were added. Verify with curl that `GET v1/notes?ids=`, create and edit return `projects`, and `[]` for a note in none.
+- [x] 3.2 `apps/api/src/notes/` (`notes.module.ts`, `notes.controller.ts`, `notes.service.ts`, `notes.types.ts`): `PUT` and `DELETE v1/notes/:noteId/projects/:projectId` (design.md Decision 3). Verify with curl as U25:
   - adding a note to a second project gives 200 and puts it last in `projects`; repeating an add or a removal gives 200 and changes nothing, the order included; a removal keeps the note and its other projects;
   - UX's note or a made-up one gives the note's 403, UX's project or a made-up one gives the project's 403, and nothing changes; no cookie gives 401;
   - `tier`, `seen_at` and `created_at` in the database and `GET v1/feed/notes/order` are the same before and after, and the order still lists all 25 notes;
   - `noteCount` counts a note in two projects in both; after a rename, the note's `projects` hold the new name.
-- [ ] 3.3 `apps/api/src/notes/notes.dto.ts` and `notes.service.ts`: move `content` to a base `NoteContentDto`, add the optional `projectId` to `CreateNoteDto` only, and create the note with its membership in one write (design.md Decision 4). Verify with curl: with U25's project, 201 with tier D and that project, and the next order lists the note; without `projectId`, `projects` is empty; UX's project or a made-up one gives 403, `5` gives 400 `"projectId must be a string"`, a null character gives 400, and none of them creates a note; `PATCH v1/notes/:id` with `projectId` gives 400 `"property projectId should not exist"`, and an edit keeps a note's two projects in order.
-- [ ] 3.4 `apps/api/src/projects/`: `GET v1/projects/:projectId/notes` (design.md Decision 3). Verify with curl: notes of mixed tiers and dates come S to D and then oldest first; an empty project gives `noteCount` 0 and no items; a project with 200 notes returns all 200; two requests give the same answer and leave every `seen_at` alone; the 403s and the 401 as in 2.2.
-- [ ] 3.5 `apps/api/src/projects/`: `DELETE v1/projects/:projectId` with `deleteNotes` (design.md Decision 5). Verify with curl on a project with 9 notes, 2 of them also in another project:
+- [x] 3.3 `apps/api/src/notes/notes.dto.ts` and `notes.service.ts`: move `content` to a base `NoteContentDto`, add the optional `projectId` to `CreateNoteDto` only, and create the note with its membership in one write (design.md Decision 4). Verify with curl: with U25's project, 201 with tier D and that project, and the next order lists the note; without `projectId`, `projects` is empty; UX's project or a made-up one gives 403, `5` gives 400 `"projectId must be a string"`, a null character gives 400, and none of them creates a note; `PATCH v1/notes/:id` with `projectId` gives 400 `"property projectId should not exist"`, and an edit keeps a note's two projects in order.
+- [x] 3.4 `apps/api/src/projects/`: `GET v1/projects/:projectId/notes` (design.md Decision 3). Verify with curl: notes of mixed tiers and dates come S to D and then oldest first; an empty project gives `noteCount` 0 and no items; a project with 200 notes returns all 200; two requests give the same answer and leave every `seen_at` alone; the 403s and the 401 as in 2.2.
+- [x] 3.5 `apps/api/src/projects/`: `DELETE v1/projects/:projectId` with `deleteNotes` (design.md Decision 5). Verify with curl on a project with 9 notes, 2 of them also in another project:
   - without the flag and with `false`, the project goes, all 9 notes stay with the same tier and `seen_at`, and their `projects` no longer hold it;
   - with `true`, the project and 7 notes go, the other 2 stay in their other project, and U25's notes outside the project stay;
   - `deleteNotes=yes` and `force=true` give 400 with the messages in the projects spec and delete nothing; the 403s and the 401 as in 2.2;
   - deleting a note that is in two projects keeps both projects and lowers each `noteCount` by 1.
-- [ ] 3.6 `CLAUDE.md`: in "Ownership checks", add `checkProjectAccess` and the bulk delete as the third exception; in the list of routes, add the membership routes, `projectId` on create and the `projects` module. Verify by reading it against the code.
-- [ ] 3.7 Run the gate, and check that Swagger shows the new routes and that the edit route's body has only `content`.
+- [x] 3.6 `CLAUDE.md`: in "Ownership checks", add `checkProjectAccess` and the bulk delete as the third exception; in the list of routes, add the membership routes, `projectId` on create and the `projects` module. Verify by reading it against the code.
+- [x] 3.7 Run the gate, and check that Swagger shows the new routes and that the edit route's body has only `content`.
 
 ## 4. Web: move the note card to `features/notes`
 

@@ -18,6 +18,17 @@ export interface UpdateProjectServiceDto {
   name: string;
 }
 
+export interface DeleteProjectServiceDto {
+  projectId: string;
+  userId: string;
+  deleteNotes: boolean;
+}
+
+export interface GetProjectNotesServiceDto {
+  projectId: string;
+  userId: string;
+}
+
 export type DbProject = {
   id: string;
   name: string;

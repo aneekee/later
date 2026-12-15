@@ -1,14 +1,30 @@
-import { Body, Controller, Get, Param, Patch, Post, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import type { Request } from 'express';
 
 import {
   CreateProjectSuccessResponse,
+  DeleteProjectSuccessResponse,
+  GetProjectNotesSuccessResponse,
   GetProjectsSuccessResponse,
   UpdateProjectSuccessResponse,
 } from '@later/types';
 
 import { ProjectsService } from './projects.service';
-import { CreateProjectDto, UpdateProjectDto } from './projects.dto';
+import {
+  CreateProjectDto,
+  DeleteProjectDto,
+  UpdateProjectDto,
+} from './projects.dto';
 
 @Controller('v1/projects')
 export class ProjectsController {
@@ -61,6 +77,43 @@ export class ProjectsController {
     return {
       message: 'Project update successful',
       data: project,
+    };
+  }
+
+  @Delete(':projectId')
+  async deleteProject(
+    @Req() req: Request,
+    @Param('projectId') projectId: string,
+    @Query() dto: DeleteProjectDto,
+  ): Promise<DeleteProjectSuccessResponse> {
+    const userId = req['user']?.id as string;
+
+    await this.projectsService.deleteProject({
+      userId,
+      projectId,
+      deleteNotes: dto.deleteNotes ?? false,
+    });
+
+    return {
+      message: 'Delete project successful',
+    };
+  }
+
+  @Get(':projectId/notes')
+  async getProjectNotes(
+    @Req() req: Request,
+    @Param('projectId') projectId: string,
+  ): Promise<GetProjectNotesSuccessResponse> {
+    const userId = req['user']?.id as string;
+
+    const data = await this.projectsService.getProjectNotes({
+      userId,
+      projectId,
+    });
+
+    return {
+      message: 'Get project notes successful',
+      data,
     };
   }
 }

@@ -1,12 +1,15 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 
 import { PrismaService } from 'src/prisma/prisma.service';
+import { ProjectsService } from 'src/projects/projects.service';
 
 import {
+  AddNoteToProjectServiceDto,
   CheckNoteAccessServiceDto,
   CreateNoteServiceDto,
   DeleteNoteServiceDto,
   GetNotesServiceDto,
+  RemoveNoteFromProjectServiceDto,
   SetNoteTierServiceDto,
   UpdateNoteServiceDto,
 } from './notes.types';
@@ -14,7 +17,10 @@ import { NOTE_SELECT, mapToNoteEntity } from './notes.utils';
 
 @Injectable()
 export class NotesService {
-  constructor(private prismaService: PrismaService) {}
+  constructor(
+    private prismaService: PrismaService,
+    private projectsService: ProjectsService,
+  ) {}
 
   async checkNoteAccess(dto: CheckNoteAccessServiceDto) {
     const note = await this.prismaService.note.findUnique({
@@ -44,9 +50,17 @@ export class NotesService {
 
   /**
    * Creates a note. It's created as seen at tier D,
-   * so the feed returns it at the end of the rotation
+   * so the feed returns it at the end of the rotation.
+   * With a projectId, the note is in that project from the start
    */
   async createNote(dto: CreateNoteServiceDto) {
+    if (dto.projectId !== undefined) {
+      await this.projectsService.checkProjectAccess({
+        userId: dto.userId,
+        projectId: dto.projectId,
+      });
+    }
+
     const note = await this.prismaService.note.create({
       data: {
         type: 'TEXT',
@@ -56,6 +70,10 @@ export class NotesService {
         textNote: {
           create: { content: dto.content },
         },
+        projects:
+          dto.projectId === undefined
+            ? undefined
+            : { create: { projectId: dto.projectId } },
       },
       select: NOTE_SELECT,
     });
@@ -113,6 +131,44 @@ export class NotesService {
 
     await this.prismaService.note.delete({
       where: { id: dto.noteId },
+    });
+  }
+
+  /**
+   * Puts the note in the project. A repeated add changes nothing,
+   * so the order of the note's projects stays
+   */
+  async addNoteToProject(dto: AddNoteToProjectServiceDto) {
+    await this.checkNoteAccess({
+      userId: dto.userId,
+      noteId: dto.noteId,
+    });
+    await this.projectsService.checkProjectAccess({
+      userId: dto.userId,
+      projectId: dto.projectId,
+    });
+
+    await this.prismaService.noteProject.createMany({
+      data: [{ noteId: dto.noteId, projectId: dto.projectId }],
+      skipDuplicates: true,
+    });
+  }
+
+  /**
+   * Takes the note out of the project, the note and its other projects stay
+   */
+  async removeNoteFromProject(dto: RemoveNoteFromProjectServiceDto) {
+    await this.checkNoteAccess({
+      userId: dto.userId,
+      noteId: dto.noteId,
+    });
+    await this.projectsService.checkProjectAccess({
+      userId: dto.userId,
+      projectId: dto.projectId,
+    });
+
+    await this.prismaService.noteProject.deleteMany({
+      where: { noteId: dto.noteId, projectId: dto.projectId },
     });
   }
 }

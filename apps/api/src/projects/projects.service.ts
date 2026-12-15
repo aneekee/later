@@ -4,11 +4,14 @@ import {
   Injectable,
 } from '@nestjs/common';
 
+import { NOTE_SELECT, mapToNoteEntity } from 'src/notes/notes.utils';
 import { PrismaService } from 'src/prisma/prisma.service';
 
 import {
   CheckProjectAccessServiceDto,
   CreateProjectServiceDto,
+  DeleteProjectServiceDto,
+  GetProjectNotesServiceDto,
   GetProjectsServiceDto,
   UpdateProjectServiceDto,
 } from './projects.types';
@@ -72,6 +75,68 @@ export class ProjectsService {
     );
 
     return mapToProjectEntity(project);
+  }
+
+  /**
+   * Returns the project with all its notes, by tier from S to D and then oldest first.
+   * Nothing is marked as seen
+   */
+  async getProjectNotes(dto: GetProjectNotesServiceDto) {
+    await this.checkProjectAccess({
+      userId: dto.userId,
+      projectId: dto.projectId,
+    });
+
+    const [project, notes] = await Promise.all([
+      this.prismaService.project.findUniqueOrThrow({
+        where: { id: dto.projectId },
+        select: PROJECT_SELECT,
+      }),
+      this.prismaService.note.findMany({
+        where: { projects: { some: { projectId: dto.projectId } } },
+        select: NOTE_SELECT,
+        // the enum sorts in its declared order, S first
+        orderBy: [{ tier: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      }),
+    ]);
+
+    return {
+      project: mapToProjectEntity(project),
+      items: notes.map(mapToNoteEntity),
+    };
+  }
+
+  /**
+   * Deletes the project. With deleteNotes, also the notes that are in no other
+   * project at this moment, together or not at all
+   */
+  async deleteProject(dto: DeleteProjectServiceDto) {
+    await this.checkProjectAccess({
+      userId: dto.userId,
+      projectId: dto.projectId,
+    });
+
+    const deleteProject = this.prismaService.project.delete({
+      where: { id: dto.projectId },
+    });
+
+    if (!dto.deleteNotes) {
+      await deleteProject;
+      return;
+    }
+
+    await this.prismaService.$transaction([
+      this.prismaService.note.deleteMany({
+        where: {
+          userId: dto.userId,
+          projects: {
+            some: { projectId: dto.projectId },
+            every: { projectId: dto.projectId },
+          },
+        },
+      }),
+      deleteProject,
+    ]);
   }
 
   /**

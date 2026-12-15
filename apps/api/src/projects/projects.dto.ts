@@ -1,10 +1,18 @@
 import {
   CreateProjectRequestBody,
+  DeleteProjectQueryParams,
   UpdateProjectRequestBody,
 } from '@later/types';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, MaxLength, NotContains } from 'class-validator';
+import {
+  IsBoolean,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  NotContains,
+} from 'class-validator';
 
 import { NULL_CHARACTER } from 'src/notes/notes.constants';
 
@@ -33,3 +41,17 @@ export class CreateProjectDto implements CreateProjectRequestBody {
 export class UpdateProjectDto
   extends CreateProjectDto
   implements UpdateProjectRequestBody {}
+
+export class DeleteProjectDto implements DeleteProjectQueryParams {
+  @ApiPropertyOptional({
+    description:
+      'Also delete the notes that are in no other project. False when missing',
+  })
+  // query values are text, other values stay as they are and fail IsBoolean
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsOptional()
+  @IsBoolean()
+  deleteNotes?: boolean;
+}

@@ -4,7 +4,7 @@ import {
   SetNoteTierRequestBody,
   UpdateNoteRequestBody,
 } from '@later/types';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -16,6 +16,7 @@ import {
   Matches,
   MaxLength,
   NotContains,
+  ValidateIf,
 } from 'class-validator';
 
 import { NoteTier } from 'generated/prisma/client';
@@ -51,7 +52,10 @@ export class GetNotesDto implements GetNotesQueryParams {
   ids: string[] = [];
 }
 
-export class CreateNoteDto implements CreateNoteRequestBody {
+/**
+ * The note text, the same rules for creating and editing
+ */
+export class NoteContentDto {
   @ApiProperty({
     example: 'Investigate the mortrage in Poland',
     description: `The note content, up to ${String(NOTE_MAX_LENGTH)} characters`,
@@ -63,11 +67,28 @@ export class CreateNoteDto implements CreateNoteRequestBody {
   content!: string;
 }
 
+export class CreateNoteDto
+  extends NoteContentDto
+  implements CreateNoteRequestBody
+{
+  @ApiPropertyOptional({
+    example: 'id1',
+    description: 'The project to create the note in',
+  })
+  // not IsOptional, which lets null through
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @NotContains(NULL_CHARACTER, {
+    message: 'projectId must not contain null characters',
+  })
+  projectId?: string;
+}
+
 /**
- * The same rules as create: the decorators and the Swagger property are inherited
+ * Only the text: a projectId is rejected
  */
 export class UpdateNoteDto
-  extends CreateNoteDto
+  extends NoteContentDto
   implements UpdateNoteRequestBody {}
 
 export class SetNoteTierDto implements SetNoteTierRequestBody {

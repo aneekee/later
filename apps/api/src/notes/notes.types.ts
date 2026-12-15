@@ -13,6 +13,7 @@ export interface GetNotesServiceDto {
 export interface CreateNoteServiceDto {
   content: string;
   userId: string;
+  projectId?: string;
 }
 
 export interface SetNoteTierServiceDto {
@@ -32,9 +33,22 @@ export interface DeleteNoteServiceDto {
   userId: string;
 }
 
+export interface AddNoteToProjectServiceDto {
+  noteId: string;
+  projectId: string;
+  userId: string;
+}
+
+export interface RemoveNoteFromProjectServiceDto {
+  noteId: string;
+  projectId: string;
+  userId: string;
+}
+
 export type DbNote = {
   id: string;
   createdAt: Date;
   tier: NoteTier;
   textNote: { content: string } | null;
+  projects: { project: { id: string; name: string } }[];
 };

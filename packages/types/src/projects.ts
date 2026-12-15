@@ -1,3 +1,4 @@
+import type { NoteEntity } from "./notes";
 import type { BaseSuccessResponse } from "./shared";
 
 export type ProjectEntity = {
@@ -28,3 +29,18 @@ export interface UpdateProjectRequestBody {
 }
 
 export interface UpdateProjectSuccessResponse extends BaseSuccessResponse<ProjectEntity> {}
+
+// delete project
+
+export interface DeleteProjectQueryParams {
+  deleteNotes?: boolean;
+}
+
+export interface DeleteProjectSuccessResponse extends BaseSuccessResponse {}
+
+// get project notes
+
+export interface GetProjectNotesSuccessResponse extends BaseSuccessResponse<{
+  project: ProjectEntity;
+  items: NoteEntity[];
+}> {}
