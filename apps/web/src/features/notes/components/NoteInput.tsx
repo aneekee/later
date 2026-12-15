@@ -1,6 +1,8 @@
 import { Send } from 'lucide-react';
 import { useRef, useState } from 'react';
 
+import type { NoteEntity } from '@later/types';
+
 import { Button } from '@/shared/components/ui/button';
 import { Spinner } from '@/shared/components/ui/spinner';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -9,12 +11,23 @@ import { useDisplayErrorToast } from '@/shared/hooks/useDisplayErrorToast';
 import { useCreateNoteMutation } from '../api/notes.api';
 import { NOTE_MAX_LENGTH } from '../const/notes.constants';
 
+interface Props {
+  // the project to create the notes in, none in the feed
+  projectId?: string;
+  placeholder?: string;
+  onCreated?: (note: NoteEntity) => void;
+}
+
 /**
  * Creates a note; it's created as seen, so it joins the end of the rotation
- * and doesn't show in the current visit.
+ * and doesn't show in the feed's current visit.
  * Pessimistic: the text is cleared only after the note is created
  */
-export const NoteInput = () => {
+export const NoteInput = ({
+  projectId,
+  placeholder = 'Add a note…',
+  onCreated,
+}: Props) => {
   const [content, setContent] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -26,8 +39,13 @@ export const NoteInput = () => {
 
   const onNoteSubmit = async () => {
     try {
-      await createNote({ body: { content } }).unwrap();
+      const response = await createNote({
+        body: { content, projectId },
+      }).unwrap();
       setContent('');
+      if (response.data) {
+        onCreated?.(response.data);
+      }
       // the Send button takes the focus on click, keep typing the next note
       textareaRef.current?.focus();
     } catch (e) {
@@ -45,7 +63,7 @@ export const NoteInput = () => {
           value={content}
           rows={1}
           className="min-h-0 max-h-48 resize-none"
-          placeholder="Add a note…"
+          placeholder={placeholder}
           readOnly={isLoading}
           onChange={(e) => setContent(e.target.value)}
           onKeyDown={(e) => {

@@ -12,6 +12,7 @@ import type {
 } from '@later/types';
 
 import { feedApiEndpoints } from '@/features/feed/api/feed.api';
+import { projectsApiEndpoints } from '@/features/projects/api/projects.api';
 import { baseQueryWithCookies } from '@/shared/api/api';
 import type { RootState } from '@/store';
 
@@ -24,18 +25,23 @@ import type {
   UpdateNoteParams,
 } from '../types/notes.types';
 
+interface MutationApi {
+  dispatch: ThunkDispatch<RootState, unknown, UnknownAction>;
+  getState: () => unknown;
+}
+
 /**
- * Runs a change on the notes of every loaded feedNotes page, mutates the cache drafts
+ * Runs a change on the notes of every loaded list, the feed's pages (feedNotes) and
+ * a project's notes (projectNotes), mutates the cache drafts
  */
 const patchLoadedNotes = (
-  api: {
-    dispatch: ThunkDispatch<RootState, unknown, UnknownAction>;
-    getState: () => unknown;
-  },
+  api: MutationApi,
   change: (items: NoteEntity[]) => void,
 ) => {
+  const state = api.getState() as RootState;
+
   feedApiEndpoints.util
-    .selectCachedArgsForQuery(api.getState() as RootState, 'feedNotes')
+    .selectCachedArgsForQuery(state, 'feedNotes')
     .forEach((args) => {
       api.dispatch(
         feedApiEndpoints.util.updateQueryData('feedNotes', args, (draft) => {
@@ -47,11 +53,28 @@ const patchLoadedNotes = (
         }),
       );
     });
+
+  projectsApiEndpoints.util
+    .selectCachedArgsForQuery(state, 'projectNotes')
+    .forEach((args) => {
+      api.dispatch(
+        projectsApiEndpoints.util.updateQueryData(
+          'projectNotes',
+          args,
+          (draft) => {
+            if (draft.data) {
+              change(draft.data.items);
+            }
+          },
+        ),
+      );
+    });
 };
 
 /**
- * Refetching the feed would start a new visit (see feedApi), so these mutations
- * patch the feed cache with updateQueryData, never invalidate or refetch it.
+ * Refetching the feed would start a new visit (see feedApi), and refetching a project's
+ * notes would reorder its page, so these mutations patch both caches with updateQueryData,
+ * never invalidate or refetch them.
  * Each patch writes only the field it changed: a tier change writes the tier,
  * an edit writes the content, a project change writes one entry of the projects,
  * so they never overwrite each other.
@@ -72,8 +95,36 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           body: params.body,
         };
       },
-      // no tags and no cache patch: the current visit keeps its list,
-      // the note shows in the next one
+      // no tags. The feed isn't patched: the current visit keeps its list, the note shows
+      // in the next one. On its project's page the note goes to the top
+      async onQueryStarted(params, { dispatch, queryFulfilled }) {
+        const { projectId } = params.body;
+        if (projectId === undefined) {
+          return;
+        }
+
+        try {
+          const { data } = await queryFulfilled;
+          const note = data.data;
+          if (!note) {
+            return;
+          }
+
+          dispatch(
+            projectsApiEndpoints.util.updateQueryData(
+              'projectNotes',
+              { projectId },
+              (draft) => {
+                if (!draft.data?.items.some((item) => item.id === note.id)) {
+                  draft.data?.items.unshift(note);
+                }
+              },
+            ),
+          );
+        } catch {
+          // the caller keeps the text and shows the error
+        }
+      },
     }),
 
     setNoteTier: builder.mutation<
@@ -87,7 +138,7 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           body: params.body,
         };
       },
-      // no tags: the feed is never refetched, the confirmed tier is patched into the cache,
+      // no tags: the lists are never refetched, the confirmed tier is patched into the cache,
       // so a remounted card starts from it
       async onQueryStarted(params, api) {
         try {
@@ -115,7 +166,7 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           body: params.body,
         };
       },
-      // no tags: the feed is never refetched, the saved text is patched into the cache.
+      // no tags: the lists are never refetched, the saved text is patched into the cache.
       // Only the content: the returned tier and projects could be older than a change still in flight
       async onQueryStarted(params, api) {
         try {
@@ -142,7 +193,7 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           method: 'DELETE',
         };
       },
-      // no tags: the feed is never refetched, the deleted note is removed from the cache
+      // no tags: the lists are never refetched, the deleted note is removed from the cache
       async onQueryStarted(params, api) {
         const { dispatch, queryFulfilled } = api;
 
@@ -185,7 +236,7 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           method: 'PUT',
         };
       },
-      // no tags: the feed is never refetched, the project is patched into the cache,
+      // no tags: the lists are never refetched, the project is patched into the cache,
       // last, as the API returns it
       async onQueryStarted(params, api) {
         try {
@@ -217,7 +268,7 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           method: 'DELETE',
         };
       },
-      // no tags: the feed is never refetched, the project is removed from the note in the cache
+      // no tags: the lists are never refetched, the project is removed from the note in the cache
       async onQueryStarted(params, api) {
         try {
           await api.queryFulfilled;

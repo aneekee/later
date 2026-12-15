@@ -2,16 +2,23 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 
 import type {
   CreateProjectSuccessResponse,
+  GetProjectNotesSuccessResponse,
   GetProjectsSuccessResponse,
 } from '@later/types';
 
 import { baseQueryWithCookies } from '@/shared/api/api';
 
-import type { CreateProjectParams } from '../types/projects.types';
+import type {
+  CreateProjectParams,
+  GetProjectNotesParams,
+} from '../types/projects.types';
 
 /**
  * The list of projects is requested each time the Projects page or a picker opens,
  * and again when a project is created.
+ * A project's notes (projectNotes) are requested each time its page opens, and nothing is kept
+ * after it closes. Never refetch or invalidate them otherwise, it would reorder the page under
+ * the reader. The note mutations (notesApi) patch them instead.
  */
 export const projectsApi = createApi({
   reducerPath: 'projectsApi',
@@ -31,6 +38,17 @@ const projectsListApiEndpoints = projectsApi.injectEndpoints({
         method: 'GET',
       }),
       providesTags: ['Projects'],
+    }),
+
+    // no tags: only the page's opening and its retry button request it
+    projectNotes: builder.query<
+      GetProjectNotesSuccessResponse,
+      GetProjectNotesParams
+    >({
+      query: (params) => ({
+        url: `v1/projects/${encodeURIComponent(params.projectId)}/notes`,
+        method: 'GET',
+      }),
     }),
   }),
 });
@@ -75,5 +93,8 @@ export const projectsApiEndpoints = projectsListApiEndpoints.injectEndpoints({
   }),
 });
 
-export const { useProjectsQuery, useCreateProjectMutation } =
-  projectsApiEndpoints;
+export const {
+  useProjectsQuery,
+  useProjectNotesQuery,
+  useCreateProjectMutation,
+} = projectsApiEndpoints;

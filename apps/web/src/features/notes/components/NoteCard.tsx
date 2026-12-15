@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 
-import type { NoteEntity } from '@later/types';
+import type { NoteEntity, NoteProjectEntity } from '@later/types';
 
 import { ProjectChips } from '@/features/projects/components/ProjectChips';
 import { ProjectPicker } from '@/features/projects/components/ProjectPicker';
@@ -13,6 +13,7 @@ import {
   CardFooter,
   CardHeader,
 } from '@/shared/components/ui/card';
+import { cn } from '@/shared/lib/utils';
 import { formatIsoDateTime } from '@/shared/utils/date.util';
 
 import { useBatchedTier } from '../hooks/useBatchedTier';
@@ -25,9 +26,13 @@ import { TierSlider } from './TierSlider';
 
 interface Props {
   item: NoteEntity;
+  // set on a project's page: that project has no chip and the other chips are links,
+  // and a note taken out of it is dimmed. Without it (the feed) the chips are labels
+  pageProject?: NoteProjectEntity;
+  isJustAdded?: boolean;
 }
 
-const NoteCardBase = ({ item }: Props) => {
+const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
   const { tier, change, cancel } = useBatchedTier(item);
   const { content, isEditing, toggle, silence, pencilRef, editorProps } =
     useNoteEditor(item);
@@ -38,6 +43,10 @@ const NoteCardBase = ({ item }: Props) => {
   } = useNoteProjects(item);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
+  const chips = projects.filter(({ id }) => id !== pageProject?.id);
+  const isRemoved = !!pageProject && chips.length === projects.length;
+  const dimmedClassName = isRemoved ? 'opacity-50' : undefined;
+
   const onBeforeDelete = () => {
     cancel();
     silence();
@@ -46,14 +55,19 @@ const NoteCardBase = ({ item }: Props) => {
 
   return (
     <Card className="gap-2">
-      <CardHeader>
+      <CardHeader className={dimmedClassName}>
         <CardDescription className="flex min-w-0 items-center gap-1">
           <time dateTime={item.createdAt} className="shrink-0">
             {formatIsoDateTime(item.createdAt)}
           </time>
+          {isJustAdded && (
+            <span className="ml-1 rounded-full bg-muted px-2 text-xs/4.5 font-medium text-foreground">
+              Just added
+            </span>
+          )}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className={dimmedClassName}>
         {isEditing ? (
           <NoteEditor {...editorProps} />
         ) : (
@@ -62,12 +76,24 @@ const NoteCardBase = ({ item }: Props) => {
           </p>
         )}
       </CardContent>
-      {projects.length > 0 && (
-        <CardContent>
-          <ProjectChips projects={projects} />
+      {chips.length > 0 && (
+        <CardContent className={dimmedClassName}>
+          <ProjectChips projects={chips} isLink={!!pageProject} />
         </CardContent>
       )}
-      <CardFooter className="justify-between gap-4 py-1">
+      {isRemoved && (
+        <CardContent className="flex items-center justify-between gap-2">
+          <span>Removed from this project</span>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={() => toggleProject(pageProject, true)}
+          >
+            Undo
+          </Button>
+        </CardContent>
+      )}
+      <CardFooter className={cn('justify-between gap-4 py-1', dimmedClassName)}>
         <TierSlider tier={tier} onChange={change} />
         <div className="flex shrink-0 items-center gap-1">
           <Button
