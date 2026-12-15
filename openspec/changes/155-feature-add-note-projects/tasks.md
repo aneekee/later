@@ -25,9 +25,9 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 1. Database
 
-- [ ] 1.1 `apps/api/prisma/schema.prisma`: add `Project` and `NoteProject`, and the `projects` relations on `User` and `Note` (design.md, Data model). Create the migration with `pnpm db:migrate:local --create-only --name create_projects_tables` in `apps/api`, and add the `projects_user_id_lower_name_key` index to it by hand. If the owner has already run the locale check and it returned false, use the ICU form of the index (design.md, Migration Plan, step 1). Verify that the SQL only creates the two tables, their keys and indexes, and changes no existing table.
-- [ ] 1.2 Apply it with `pnpm db:migrate:local`, then check in the database: inserting "rEACT" after "React" for one user fails and for another user works; "ŁÓDŹ" after "Łódź" and "КНИГИ" after "Книги" fail; another `prisma migrate dev --create-only` is empty (delete that empty migration and the test rows).
-- [ ] 1.3 Run the gate.
+- [x] 1.1 `apps/api/prisma/schema.prisma`: add `Project` and `NoteProject`, and the `projects` relations on `User` and `Note` (design.md, Data model). Create the migration with `pnpm db:migrate:local --create-only --name create_projects_tables` in `apps/api`, and add the `projects_user_id_lower_name_key` index to it by hand. If the owner has already run the locale check and it returned false, use the ICU form of the index (design.md, Migration Plan, step 1). Verify that the SQL only creates the two tables, their keys and indexes, and changes no existing table.
+- [x] 1.2 Apply it with `pnpm db:migrate:local`, then check in the database: inserting "rEACT" after "React" for one user fails and for another user works; "ŁÓDŹ" after "Łódź" and "КНИГИ" after "Книги" fail; another `prisma migrate dev --create-only` is empty (delete that empty migration and the test rows).
+- [x] 1.3 Run the gate.
 
 ## 2. API: create, list and rename projects
 
