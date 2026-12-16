@@ -9,6 +9,8 @@ import type {
 } from '@later/types';
 
 import { baseQueryWithCookies } from '@/shared/api/api';
+import { createPatchReplay, type PatchApi } from '@/shared/api/patchReplay';
+import type { RootState } from '@/store';
 
 import type {
   CreateProjectParams,
@@ -17,12 +19,14 @@ import type {
   RenameProjectParams,
 } from '../types/projects.types';
 
+const projectNotesReplay = createPatchReplay<GetProjectNotesSuccessResponse>();
+
 /**
  * The list of projects is requested each time the Projects page or a picker opens,
  * and again when a project is created, renamed or deleted.
  * A project's notes (projectNotes) are requested each time its page opens, and nothing is kept
  * after it closes. Never refetch or invalidate them otherwise, it would reorder the page under
- * the reader. The note mutations (notesApi) and the rename patch them instead.
+ * the reader. The note mutations (notesApi) and the rename patch them instead, through patchProjectNotes.
  */
 export const projectsApi = createApi({
   reducerPath: 'projectsApi',
@@ -53,9 +57,24 @@ const projectsListApiEndpoints = projectsApi.injectEndpoints({
         url: `v1/projects/${encodeURIComponent(params.projectId)}/notes`,
         method: 'GET',
       }),
+      onQueryStarted: (_params, api) => projectNotesReplay.replay(api),
     }),
   }),
 });
+
+/** Patches every loaded project with its notes, and one that is loading once it arrives */
+export const patchProjectNotes = (
+  { dispatch, getState }: PatchApi,
+  patch: (draft: GetProjectNotesSuccessResponse) => void,
+) => {
+  const { endpoints, util } = projectsListApiEndpoints;
+  const state = getState() as RootState;
+
+  util.selectCachedArgsForQuery(state, 'projectNotes').forEach((args) => {
+    dispatch(util.updateQueryData('projectNotes', args, patch));
+    projectNotesReplay.keep(endpoints.projectNotes.select(args)(state), patch);
+  });
+};
 
 export const projectsApiEndpoints = projectsListApiEndpoints.injectEndpoints({
   endpoints: (builder) => ({
@@ -106,25 +125,19 @@ export const projectsApiEndpoints = projectsListApiEndpoints.injectEndpoints({
       }),
       invalidatesTags: (result) => (result ? ['Projects'] : []),
       // only the name: the loaded page keeps its notes and their order
-      async onQueryStarted({ projectId }, { dispatch, queryFulfilled }) {
+      async onQueryStarted({ projectId }, api) {
         try {
-          const { data } = await queryFulfilled;
+          const { data } = await api.queryFulfilled;
           const name = data.data?.name;
           if (name === undefined) {
             return;
           }
 
-          dispatch(
-            projectsListApiEndpoints.util.updateQueryData(
-              'projectNotes',
-              { projectId },
-              (draft) => {
-                if (draft.data) {
-                  draft.data.project.name = name;
-                }
-              },
-            ),
-          );
+          patchProjectNotes(api, ({ data }) => {
+            if (data?.project.id === projectId) {
+              data.project.name = name;
+            }
+          });
         } catch {
           // the caller keeps the text and shows the error
         }

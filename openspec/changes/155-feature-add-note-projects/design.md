@@ -121,7 +121,9 @@ Rejected: an optimistic patch of the cache with `patchResult.undo()`, whose undo
 
 None of them refetches or invalidates `feedOrder`, `feedNotes` or `projectNotes`. The list of projects is different: `projects` has a tag that creating, renaming and deleting a project invalidate, and it is requested again each time the Projects page or a picker opens. `createProject` also puts the new project at the top of the cached list, so the picker can show it ticked without waiting.
 
-Rejected: invalidating `projectNotes` after a change, which would reorder the page under the reader.
+**A change saved while a list loads** isn't lost. Leaving a project page sends a pending tier change at the same time as the request of the page that opens, so the response can hold the old tier and arrive after the save. The same goes for the other mutations, for the project's name, for `feedOrder`, and for the feed's next page, whose response brings back the loaded pages as they were when the request started. So a running list request keeps the patches of the saves that finish meanwhile, and repeats them in that order on its own response (`createPatchReplay`, `shared/api/patchReplay.ts`). Every patch of these lists goes through `patchFeedOrder`, `patchFeedNotes` or `patchProjectNotes`. A failed request drops its patches, because the next one starts after the saves.
+
+Rejected: invalidating `projectNotes` after a change, which would reorder the page under the reader; and waiting for RTK's running request (`getRunningQueryThunk`) before patching, which tracks one request per list and misses the second one when a page is closed and opened again while its first request still runs.
 
 ### 8. The project page loads fresh and then holds still
 
@@ -137,7 +139,7 @@ Rejected: removing an unticked card at once (a wrong tap would lose the place in
 
 ### 9. The chips
 
-Chips come from the note's `projects`, in the API's order, with the projects ticked on this card last. A `variant` on the card says whether they are labels (feed) or links (project page), and which project to leave out. On a phone the extra chips are hidden with CSS at the `md` breakpoint, not with `useIsMobile`, so nothing jumps after the first render. "+N" is a button that expands that card until it unmounts.
+Chips come from the note's `projects`, in the API's order, with the projects ticked on this card last. An optional `pageProject` on the card, set only on a project's page, makes them links and names the project to leave out; without it (the feed) they are labels. On a phone the extra chips are hidden with CSS at the `md` breakpoint, not with `useIsMobile`, so nothing jumps after the first render. "+N" is a button that expands that card until it unmounts.
 
 Rejected: links in the feed (the ask's version): leaving the feed ends the visit, and a tap while scrolling would do that by accident. Also rejected: the page's own chip on every card, and a sideways-scrolling row of chips.
 

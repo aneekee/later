@@ -1,4 +1,4 @@
-import { createApi } from '@reduxjs/toolkit/query/react';
+import { createApi, type InfiniteData } from '@reduxjs/toolkit/query/react';
 
 import type {
   GetFeedOrderSuccessResponse,
@@ -7,6 +7,8 @@ import type {
 } from '@later/types';
 
 import { baseQueryWithCookies } from '@/shared/api/api';
+import { createPatchReplay, type PatchApi } from '@/shared/api/patchReplay';
+import type { RootState } from '@/store';
 
 import { FEED_PAGE_SIZE } from '../const/feed.constants';
 import type {
@@ -15,11 +17,17 @@ import type {
   MarkNotesSeenParams,
 } from '../types/feed.types';
 
+type FeedNotesData = InfiniteData<GetNotesSuccessResponse, number>;
+
+const feedOrderReplay = createPatchReplay<FeedOrderData>();
+const feedNotesReplay = createPatchReplay<FeedNotesData>();
+
 /**
  * A visit keeps one order: feedOrder is fetched when the page opens or the user starts over,
  * and refetching it starts a new visit. feedNotes loads the notes by position, the next page
  * while the end of the cards is on screen; refetching it reloads every loaded page.
- * Never refetch or invalidate them otherwise. The note mutations (notesApi) patch this cache instead.
+ * Never refetch or invalidate them otherwise. The note mutations (notesApi) patch this cache instead,
+ * through patchFeedOrder and patchFeedNotes.
  */
 export const feedApi = createApi({
   reducerPath: 'feedApi',
@@ -62,6 +70,7 @@ export const feedApiEndpoints = feedSeenApiEndpoints.injectEndpoints({
         const ids = response.data?.ids ?? [];
         return { ids, total: ids.length };
       },
+      onQueryStarted: (_params, api) => feedOrderReplay.replay(api),
     }),
 
     feedNotes: builder.infiniteQuery<
@@ -97,7 +106,11 @@ export const feedApiEndpoints = feedSeenApiEndpoints.injectEndpoints({
           method: 'GET',
         };
       },
-      async onQueryStarted(_params, { dispatch, queryFulfilled }) {
+      async onQueryStarted(_params, api) {
+        const { dispatch, queryFulfilled } = api;
+        // the next page's response also replaces the loaded pages, with a copy made at its start
+        void feedNotesReplay.replay(api);
+
         try {
           const { data } = await queryFulfilled;
           const ids =
@@ -119,6 +132,34 @@ export const feedApiEndpoints = feedSeenApiEndpoints.injectEndpoints({
     }),
   }),
 });
+
+/** Patches the loaded order, and the one that is loading once it arrives */
+export const patchFeedOrder = (
+  { dispatch, getState }: PatchApi,
+  patch: (draft: FeedOrderData) => void,
+) => {
+  const { endpoints, util } = feedApiEndpoints;
+
+  dispatch(util.updateQueryData('feedOrder', undefined, patch));
+  feedOrderReplay.keep(
+    endpoints.feedOrder.select(undefined)(getState() as RootState),
+    patch,
+  );
+};
+
+/** Patches the loaded notes, and again when a page that is loading arrives */
+export const patchFeedNotes = (
+  { dispatch, getState }: PatchApi,
+  patch: (draft: FeedNotesData) => void,
+) => {
+  const { endpoints, util } = feedApiEndpoints;
+  const state = getState() as RootState;
+
+  util.selectCachedArgsForQuery(state, 'feedNotes').forEach((args) => {
+    dispatch(util.updateQueryData('feedNotes', args, patch));
+    feedNotesReplay.keep(endpoints.feedNotes.select(args)(state), patch);
+  });
+};
 
 export const { useFeedOrderQuery, useFeedNotesInfiniteQuery } =
   feedApiEndpoints;

@@ -1,4 +1,3 @@
-import type { ThunkDispatch, UnknownAction } from '@reduxjs/toolkit';
 import { createApi } from '@reduxjs/toolkit/query/react';
 
 import type {
@@ -11,10 +10,10 @@ import type {
   UpdateNoteSuccessResponse,
 } from '@later/types';
 
-import { feedApiEndpoints } from '@/features/feed/api/feed.api';
-import { projectsApiEndpoints } from '@/features/projects/api/projects.api';
+import { patchFeedNotes, patchFeedOrder } from '@/features/feed/api/feed.api';
+import { patchProjectNotes } from '@/features/projects/api/projects.api';
 import { baseQueryWithCookies } from '@/shared/api/api';
-import type { RootState } from '@/store';
+import type { PatchApi } from '@/shared/api/patchReplay';
 
 import type {
   AddNoteToProjectParams,
@@ -25,50 +24,28 @@ import type {
   UpdateNoteParams,
 } from '../types/notes.types';
 
-interface MutationApi {
-  dispatch: ThunkDispatch<RootState, unknown, UnknownAction>;
-  getState: () => unknown;
-}
-
 /**
- * Runs a change on the notes of every loaded list, the feed's pages (feedNotes) and
- * a project's notes (projectNotes), mutates the cache drafts
+ * Runs a change on the notes of every list, the feed's pages (feedNotes) and a project's
+ * notes (projectNotes), mutates the cache drafts. A list that is loading gets it on arrival,
+ * so the change must be safe to repeat
  */
 const patchLoadedNotes = (
-  api: MutationApi,
+  api: PatchApi,
   change: (items: NoteEntity[]) => void,
 ) => {
-  const state = api.getState() as RootState;
-
-  feedApiEndpoints.util
-    .selectCachedArgsForQuery(state, 'feedNotes')
-    .forEach((args) => {
-      api.dispatch(
-        feedApiEndpoints.util.updateQueryData('feedNotes', args, (draft) => {
-          draft.pages.forEach((page) => {
-            if (page.data) {
-              change(page.data.items);
-            }
-          });
-        }),
-      );
+  patchFeedNotes(api, (draft) => {
+    draft.pages.forEach((page) => {
+      if (page.data) {
+        change(page.data.items);
+      }
     });
+  });
 
-  projectsApiEndpoints.util
-    .selectCachedArgsForQuery(state, 'projectNotes')
-    .forEach((args) => {
-      api.dispatch(
-        projectsApiEndpoints.util.updateQueryData(
-          'projectNotes',
-          args,
-          (draft) => {
-            if (draft.data) {
-              change(draft.data.items);
-            }
-          },
-        ),
-      );
-    });
+  patchProjectNotes(api, (draft) => {
+    if (draft.data) {
+      change(draft.data.items);
+    }
+  });
 };
 
 /**
@@ -97,30 +74,27 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
       },
       // no tags. The feed isn't patched: the current visit keeps its list, the note shows
       // in the next one. On its project's page the note goes to the top
-      async onQueryStarted(params, { dispatch, queryFulfilled }) {
+      async onQueryStarted(params, api) {
         const { projectId } = params.body;
         if (projectId === undefined) {
           return;
         }
 
         try {
-          const { data } = await queryFulfilled;
+          const { data } = await api.queryFulfilled;
           const note = data.data;
           if (!note) {
             return;
           }
 
-          dispatch(
-            projectsApiEndpoints.util.updateQueryData(
-              'projectNotes',
-              { projectId },
-              (draft) => {
-                if (!draft.data?.items.some((item) => item.id === note.id)) {
-                  draft.data?.items.unshift(note);
-                }
-              },
-            ),
-          );
+          patchProjectNotes(api, ({ data }) => {
+            if (
+              data?.project.id === projectId &&
+              !data.items.some((item) => item.id === note.id)
+            ) {
+              data.items.unshift(note);
+            }
+          });
         } catch {
           // the caller keeps the text and shows the error
         }
@@ -195,10 +169,8 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
       },
       // no tags: the lists are never refetched, the deleted note is removed from the cache
       async onQueryStarted(params, api) {
-        const { dispatch, queryFulfilled } = api;
-
         try {
-          await queryFulfilled;
+          await api.queryFulfilled;
 
           patchLoadedNotes(api, (items) => {
             const index = items.findIndex((item) => item.id === params.noteId);
@@ -208,18 +180,12 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           });
 
           // ids stay, so the positions of the notes don't move
-          dispatch(
-            feedApiEndpoints.util.updateQueryData(
-              'feedOrder',
-              undefined,
-              (draft) => {
-                // an order fetched after the delete doesn't count the note
-                if (draft.ids.includes(params.noteId)) {
-                  draft.total -= 1;
-                }
-              },
-            ),
-          );
+          patchFeedOrder(api, (draft) => {
+            // an order read after the delete doesn't count the note
+            if (draft.ids.includes(params.noteId)) {
+              draft.total -= 1;
+            }
+          });
         } catch {
           // the caller shows the error
         }
