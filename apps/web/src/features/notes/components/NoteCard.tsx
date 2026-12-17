@@ -24,6 +24,8 @@ import { NoteEditor } from './NoteEditor';
 import { TextWithLinks } from './TextWithLinks';
 import { TierSlider } from './TierSlider';
 
+const NO_PROJECTS: NoteProjectEntity[] = [];
+
 interface Props {
   item: NoteEntity;
   // set on a project's page: that project has no chip and the other chips are links,
@@ -36,13 +38,12 @@ const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
   const { tier, change, cancel } = useBatchedTier(item);
   const { content, isEditing, toggle, silence, pencilRef, editorProps } =
     useNoteEditor(item);
-  const {
-    projects,
-    toggle: toggleProject,
-    silence: silenceProjects,
-  } = useNoteProjects(item);
+  const toggleProject = useNoteProjects(item.id);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
+  // an API released after the web app doesn't send them yet
+  const projects =
+    (item.projects as NoteProjectEntity[] | undefined) ?? NO_PROJECTS;
   const chips = projects.filter(({ id }) => id !== pageProject?.id);
   const isRemoved = !!pageProject && chips.length === projects.length;
   const dimmedClassName = isRemoved ? 'opacity-50' : undefined;
@@ -50,7 +51,6 @@ const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
   const onBeforeDelete = () => {
     cancel();
     silence();
-    silenceProjects();
   };
 
   return (
@@ -87,7 +87,7 @@ const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
           <Button
             variant="outline"
             size="xs"
-            onClick={() => toggleProject(pageProject, true)}
+            onClick={() => void toggleProject(pageProject, true)}
           >
             Undo
           </Button>
@@ -111,7 +111,9 @@ const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
           <ProjectPicker
             noteText={content}
             tickedProjects={projects}
-            onToggle={toggleProject}
+            onToggle={(project, isTicked) =>
+              void toggleProject(project, isTicked)
+            }
           />
           <Button
             variant="ghost"

@@ -3,13 +3,13 @@ import { useCallback, useMemo, useRef } from 'react';
 
 import { NoteCard } from '@/features/notes/components/NoteCard';
 import { NoteInput } from '@/features/notes/components/NoteInput';
+import { LoadError } from '@/shared/components/LoadError';
 import { Spinner } from '@/shared/components/ui/spinner';
 
 import { useFeedNotesInfiniteQuery, useFeedOrderQuery } from '../api/feed.api';
 import { useFeedScrollCounter } from '../hooks/useFeedScrollCounter';
 import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
-import { FeedError } from './FeedError';
 import { FeedLoadMoreError } from './FeedLoadMoreError';
 import { FeedScrollCounter } from './FeedScrollCounter';
 import { FeedSentinel } from './FeedSentinel';
@@ -74,7 +74,12 @@ export const FeedContainer = () => {
 
   const renderContent = () => {
     if (isOrderError) {
-      return <FeedError onRetry={() => void refetchOrder()} />;
+      return (
+        <LoadError
+          title="Failed to load the feed"
+          onRetry={() => void refetchOrder()}
+        />
+      );
     }
 
     if (isLoading) {
@@ -83,7 +88,12 @@ export const FeedContainer = () => {
 
     // refetch is safe only while no pages are loaded, it requests the same notes
     if (isNotesError && !hasPages) {
-      return <FeedError onRetry={() => void refetchNotes()} />;
+      return (
+        <LoadError
+          title="Failed to load the feed"
+          onRetry={() => void refetchNotes()}
+        />
+      );
     }
 
     // all loaded notes may be deleted while more exist, keep loading then

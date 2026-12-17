@@ -5,12 +5,12 @@ import type { NoteEntity } from '@later/types';
 
 import { NoteCard } from '@/features/notes/components/NoteCard';
 import { NoteInput } from '@/features/notes/components/NoteInput';
+import { LoadError } from '@/shared/components/LoadError';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 
 import { useProjectNotesQuery } from '../api/projects.api';
 import { ProjectHeader } from './ProjectHeader';
 import { ProjectNotFound } from './ProjectNotFound';
-import { ProjectsError } from './ProjectsError';
 
 interface Props {
   projectId: string;
@@ -42,7 +42,7 @@ export const ProjectContainer = ({ projectId }: Props) => {
     if (!project) {
       if (isError) {
         return (
-          <ProjectsError
+          <LoadError
             title="Failed to load the project"
             onRetry={() => void refetch()}
           />
@@ -63,16 +63,16 @@ export const ProjectContainer = ({ projectId }: Props) => {
     const projectItems = items.filter((item) =>
       item.projects.some(({ id }) => id === projectId),
     );
-    const onlyHereCount = projectItems.filter(
-      (item) => item.projects.length === 1,
-    ).length;
+    const onlyHereIds = projectItems
+      .filter((item) => item.projects.length === 1)
+      .map((item) => item.id);
 
     return (
       <>
         <ProjectHeader
           project={project}
           noteCount={projectItems.length}
-          onlyHereCount={onlyHereCount}
+          onlyHereIds={onlyHereIds}
         />
         <NoteInput
           projectId={projectId}

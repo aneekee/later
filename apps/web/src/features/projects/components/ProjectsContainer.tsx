@@ -1,10 +1,10 @@
 import { LayersIcon } from 'lucide-react';
 
+import { LoadError } from '@/shared/components/LoadError';
 import { Skeleton } from '@/shared/components/ui/skeleton';
 
 import { useProjectsQuery } from '../api/projects.api';
 import { ProjectCreateForm } from './ProjectCreateForm';
-import { ProjectsError } from './ProjectsError';
 import { ProjectsList } from './ProjectsList';
 
 export const ProjectsContainer = () => {
@@ -29,7 +29,7 @@ export const ProjectsContainer = () => {
 
     if (isError) {
       return (
-        <ProjectsError
+        <LoadError
           title="Failed to load the projects"
           onRetry={() => void refetch()}
         />

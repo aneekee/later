@@ -1,5 +1,6 @@
 import type {
   CreateProjectRequestBody,
+  DeleteProjectRequestBody,
   UpdateProjectRequestBody,
 } from '@later/types';
 
@@ -18,5 +19,5 @@ export interface RenameProjectParams {
 
 export interface DeleteProjectParams {
   projectId: string;
-  deleteNotes: boolean;
+  body: DeleteProjectRequestBody;
 }

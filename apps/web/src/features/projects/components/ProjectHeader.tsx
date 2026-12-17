@@ -1,6 +1,5 @@
 import { PencilIcon, Trash2Icon } from 'lucide-react';
-import { useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { useState } from 'react';
 
 import type { ProjectEntity } from '@later/types';
 
@@ -15,28 +14,14 @@ interface Props {
   // the notes in the project now, project.noteCount is the one from the last load
   noteCount: number;
   // those of them that are in no other project
-  onlyHereCount: number;
+  onlyHereIds: string[];
 }
 
-export const ProjectHeader = ({ project, noteCount, onlyHereCount }: Props) => {
+export const ProjectHeader = ({ project, noteCount, onlyHereIds }: Props) => {
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  // the cache patch reaches the header a frame after the field closes
-  // (RTK batches it to the next animation frame); until then, show the saved name
-  const [saved, setSaved] = useState<{ name: string; base: string } | null>(
-    null,
-  );
-  const name = project.name === saved?.base ? saved.name : project.name;
-
-  const renameButtonRef = useRef<HTMLButtonElement>(null);
-
-  const onRenameClose = (isFocusHere: boolean) => {
-    // the button mounts again before it takes the focus
-    flushSync(() => setIsRenaming(false));
-    if (isFocusHere) {
-      renameButtonRef.current?.focus({ preventScroll: true });
-    }
-  };
+  // only this header renames the project while its page is open
+  const [name, setName] = useState(project.name);
 
   return (
     <div className="px-1 md:px-0">
@@ -45,10 +30,8 @@ export const ProjectHeader = ({ project, noteCount, onlyHereCount }: Props) => {
           <ProjectRenameForm
             projectId={project.id}
             name={name}
-            onRenamed={(newName) =>
-              setSaved({ name: newName, base: project.name })
-            }
-            onClose={onRenameClose}
+            onRenamed={setName}
+            onClose={() => setIsRenaming(false)}
           />
         ) : (
           <>
@@ -60,7 +43,6 @@ export const ProjectHeader = ({ project, noteCount, onlyHereCount }: Props) => {
             </h1>
             <div className="flex shrink-0 items-center gap-1">
               <Button
-                ref={renameButtonRef}
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Rename project"
@@ -91,8 +73,8 @@ export const ProjectHeader = ({ project, noteCount, onlyHereCount }: Props) => {
         <DeleteProjectDialog
           projectId={project.id}
           name={name}
-          onlyHereCount={onlyHereCount}
-          alsoElsewhereCount={noteCount - onlyHereCount}
+          onlyHereIds={onlyHereIds}
+          alsoElsewhereCount={noteCount - onlyHereIds.length}
           open={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
         />

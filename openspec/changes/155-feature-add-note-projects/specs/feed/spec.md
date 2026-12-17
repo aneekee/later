@@ -48,7 +48,32 @@ A saved project change SHALL be written into the already loaded feed, so a card 
 - **WHEN** the user changes a note's tier, saves an edit of its text and ticks a project before the first of them is saved
 - **THEN** once all three are saved, the card shows the new tier, the new text and the chip
 
+## RENAMED Requirements
+
+- FROM: `### Requirement: A saved edit is written into the loaded feed`
+- TO: `### Requirement: A saved edit stays on its card`
+
 ## MODIFIED Requirements
+
+### Requirement: A tier change never refetches the feed
+
+Saving a tier SHALL NOT refetch or invalidate the feed. The card SHALL keep showing the saved tier for the rest of the visit.
+
+#### Scenario: Note shown again
+
+- **WHEN** the user sets tier A on a note and it is saved while the next notes are loading
+- **THEN** the card still shows tier A after they arrive
+- **AND** no order or note request was made because of the tier change
+
+### Requirement: A saved edit stays on its card
+
+The card SHALL keep showing the saved text for the rest of the visit. Saving a text SHALL NOT change the card's tier.
+
+#### Scenario: Note shown again
+
+- **WHEN** the user saves a new text on a note and it is saved while the next notes are loading
+- **THEN** the card still shows the new text after they arrive
+- **AND** no order or note request was made because of the edit
 
 ### Requirement: A visit keeps one order
 

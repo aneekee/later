@@ -107,8 +107,8 @@ export class ProjectsService {
   }
 
   /**
-   * Deletes the project. With deleteNotes, also the notes that are in no other
-   * project at this moment, together or not at all
+   * Deletes the project and, of the given notes, those that are in no other project
+   * at this moment, together or not at all
    */
   async deleteProject(dto: DeleteProjectServiceDto) {
     await this.checkProjectAccess({
@@ -116,18 +116,10 @@ export class ProjectsService {
       projectId: dto.projectId,
     });
 
-    const deleteProject = this.prismaService.project.delete({
-      where: { id: dto.projectId },
-    });
-
-    if (!dto.deleteNotes) {
-      await deleteProject;
-      return;
-    }
-
     await this.prismaService.$transaction([
       this.prismaService.note.deleteMany({
         where: {
+          id: { in: dto.noteIds },
           userId: dto.userId,
           projects: {
             some: { projectId: dto.projectId },
@@ -135,7 +127,7 @@ export class ProjectsService {
           },
         },
       }),
-      deleteProject,
+      this.prismaService.project.delete({ where: { id: dto.projectId } }),
     ]);
   }
 

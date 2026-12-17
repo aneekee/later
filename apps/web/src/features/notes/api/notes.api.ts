@@ -1,3 +1,4 @@
+import type { ThunkDispatch, UnknownAction } from '@reduxjs/toolkit';
 import { createApi } from '@reduxjs/toolkit/query/react';
 
 import type {
@@ -10,51 +11,88 @@ import type {
   UpdateNoteSuccessResponse,
 } from '@later/types';
 
-import { patchFeedNotes, patchFeedOrder } from '@/features/feed/api/feed.api';
-import { patchProjectNotes } from '@/features/projects/api/projects.api';
+import { feedApiEndpoints } from '@/features/feed/api/feed.api';
+import { projectsApiEndpoints } from '@/features/projects/api/projects.api';
 import { baseQueryWithCookies } from '@/shared/api/api';
-import type { PatchApi } from '@/shared/api/patchReplay';
+import type { RootState } from '@/store';
 
 import type {
-  AddNoteToProjectParams,
   CreateNoteParams,
   DeleteNoteParams,
-  RemoveNoteFromProjectParams,
+  SetNoteProjectParams,
   SetNoteTierParams,
   UpdateNoteParams,
 } from '../types/notes.types';
 
+interface MutationApi {
+  dispatch: ThunkDispatch<RootState, unknown, UnknownAction>;
+  getState: () => unknown;
+}
+
 /**
- * Runs a change on the notes of every list, the feed's pages (feedNotes) and a project's
- * notes (projectNotes), mutates the cache drafts. A list that is loading gets it on arrival,
- * so the change must be safe to repeat
+ * Runs a change on the notes of every loaded list, the feed's pages (feedNotes) and
+ * a project's notes (projectNotes), mutates the cache drafts
  */
 const patchLoadedNotes = (
-  api: PatchApi,
+  { dispatch, getState }: MutationApi,
   change: (items: NoteEntity[]) => void,
 ) => {
-  patchFeedNotes(api, (draft) => {
-    draft.pages.forEach((page) => {
-      if (page.data) {
-        change(page.data.items);
-      }
-    });
-  });
+  const state = getState() as RootState;
 
-  patchProjectNotes(api, (draft) => {
-    if (draft.data) {
-      change(draft.data.items);
+  feedApiEndpoints.util
+    .selectCachedArgsForQuery(state, 'feedNotes')
+    .forEach((args) => {
+      dispatch(
+        feedApiEndpoints.util.updateQueryData('feedNotes', args, (draft) => {
+          draft.pages.forEach((page) => {
+            if (page.data) {
+              change(page.data.items);
+            }
+          });
+        }),
+      );
+    });
+
+  projectsApiEndpoints.util
+    .selectCachedArgsForQuery(state, 'projectNotes')
+    .forEach((args) => {
+      dispatch(
+        projectsApiEndpoints.util.updateQueryData(
+          'projectNotes',
+          args,
+          ({ data }) => {
+            if (data) {
+              change(data.items);
+            }
+          },
+        ),
+      );
+    });
+};
+
+/** Puts the note in the project, as the last one, or takes it out in every loaded list */
+const patchNoteProject = (
+  api: MutationApi,
+  { noteId, project, isTicked }: SetNoteProjectParams,
+) => {
+  patchLoadedNotes(api, (items) => {
+    const note = items.find(({ id }) => id === noteId);
+    if (!note) {
+      return;
+    }
+
+    note.projects = note.projects.filter(({ id }) => id !== project.id);
+    if (isTicked) {
+      note.projects.push(project);
     }
   });
 };
 
 /**
  * Refetching the feed would start a new visit (see feedApi), and refetching a project's
- * notes would reorder its page, so these mutations patch both caches with updateQueryData,
- * never invalidate or refetch them.
- * Each patch writes only the field it changed: a tier change writes the tier,
- * an edit writes the content, a project change writes one entry of the projects,
- * so they never overwrite each other.
+ * notes would reorder its page, so these mutations never invalidate or refetch them.
+ * A card holds its note's tier and text itself while it's on the page, so saving them
+ * patches nothing. Its projects and the list of notes live in the cache and are patched.
  */
 export const notesApi = createApi({
   reducerPath: 'notesApi',
@@ -87,14 +125,17 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
             return;
           }
 
-          patchProjectNotes(api, ({ data }) => {
-            if (
-              data?.project.id === projectId &&
-              !data.items.some((item) => item.id === note.id)
-            ) {
-              data.items.unshift(note);
-            }
-          });
+          api.dispatch(
+            projectsApiEndpoints.util.updateQueryData(
+              'projectNotes',
+              { projectId },
+              ({ data }) => {
+                if (!data?.items.some((item) => item.id === note.id)) {
+                  data?.items.unshift(note);
+                }
+              },
+            ),
+          );
         } catch {
           // the caller keeps the text and shows the error
         }
@@ -112,24 +153,6 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           body: params.body,
         };
       },
-      // no tags: the lists are never refetched, the confirmed tier is patched into the cache,
-      // so a remounted card starts from it
-      async onQueryStarted(params, api) {
-        try {
-          const { data } = await api.queryFulfilled;
-          const tier = data.data?.tier ?? params.body.tier;
-
-          patchLoadedNotes(api, (items) => {
-            items.forEach((item) => {
-              if (item.id === params.noteId) {
-                item.tier = tier;
-              }
-            });
-          });
-        } catch {
-          // the caller reverts and shows the error
-        }
-      },
     }),
 
     updateNote: builder.mutation<UpdateNoteSuccessResponse, UpdateNoteParams>({
@@ -139,24 +162,6 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           method: 'PATCH',
           body: params.body,
         };
-      },
-      // no tags: the lists are never refetched, the saved text is patched into the cache.
-      // Only the content: the returned tier and projects could be older than a change still in flight
-      async onQueryStarted(params, api) {
-        try {
-          const { data } = await api.queryFulfilled;
-          const content = data.data?.content ?? params.body.content;
-
-          patchLoadedNotes(api, (items) => {
-            items.forEach((item) => {
-              if (item.id === params.noteId) {
-                item.content = content;
-              }
-            });
-          });
-        } catch {
-          // the caller keeps the draft and shows the error
-        }
       },
     }),
 
@@ -180,76 +185,42 @@ export const notesApiEndpoints = notesApi.injectEndpoints({
           });
 
           // ids stay, so the positions of the notes don't move
-          patchFeedOrder(api, (draft) => {
-            // an order read after the delete doesn't count the note
-            if (draft.ids.includes(params.noteId)) {
-              draft.total -= 1;
-            }
-          });
+          api.dispatch(
+            feedApiEndpoints.util.updateQueryData(
+              'feedOrder',
+              undefined,
+              (draft) => {
+                // an order read after the delete doesn't count the note
+                if (draft.ids.includes(params.noteId)) {
+                  draft.total -= 1;
+                }
+              },
+            ),
+          );
         } catch {
           // the caller shows the error
         }
       },
     }),
 
-    addNoteToProject: builder.mutation<
-      AddNoteToProjectSuccessResponse,
-      AddNoteToProjectParams
+    setNoteProject: builder.mutation<
+      AddNoteToProjectSuccessResponse | RemoveNoteFromProjectSuccessResponse,
+      SetNoteProjectParams
     >({
-      query: (params) => {
+      query: ({ noteId, project, isTicked }) => {
         return {
-          url: `v1/notes/${params.noteId}/projects/${params.project.id}`,
-          method: 'PUT',
+          url: `v1/notes/${noteId}/projects/${project.id}`,
+          method: isTicked ? 'PUT' : 'DELETE',
         };
       },
-      // no tags: the lists are never refetched, the project is patched into the cache,
-      // last, as the API returns it
+      // shown at once. A failure reverts only this project, the caller shows the error
       async onQueryStarted(params, api) {
+        patchNoteProject(api, params);
+
         try {
           await api.queryFulfilled;
-
-          patchLoadedNotes(api, (items) => {
-            items.forEach((item) => {
-              if (
-                item.id === params.noteId &&
-                !item.projects.some(({ id }) => id === params.project.id)
-              ) {
-                item.projects.push(params.project);
-              }
-            });
-          });
         } catch {
-          // the caller reverts and shows the error
-        }
-      },
-    }),
-
-    removeNoteFromProject: builder.mutation<
-      RemoveNoteFromProjectSuccessResponse,
-      RemoveNoteFromProjectParams
-    >({
-      query: (params) => {
-        return {
-          url: `v1/notes/${params.noteId}/projects/${params.projectId}`,
-          method: 'DELETE',
-        };
-      },
-      // no tags: the lists are never refetched, the project is removed from the note in the cache
-      async onQueryStarted(params, api) {
-        try {
-          await api.queryFulfilled;
-
-          patchLoadedNotes(api, (items) => {
-            items.forEach((item) => {
-              if (item.id === params.noteId) {
-                item.projects = item.projects.filter(
-                  ({ id }) => id !== params.projectId,
-                );
-              }
-            });
-          });
-        } catch {
-          // the caller reverts and shows the error
+          patchNoteProject(api, { ...params, isTicked: !params.isTicked });
         }
       },
     }),
@@ -261,6 +232,5 @@ export const {
   useSetNoteTierMutation,
   useUpdateNoteMutation,
   useDeleteNoteMutation,
-  useAddNoteToProjectMutation,
-  useRemoveNoteFromProjectMutation,
+  useSetNoteProjectMutation,
 } = notesApiEndpoints;

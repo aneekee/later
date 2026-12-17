@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { Button } from '@/shared/components/ui/button';
@@ -20,7 +20,7 @@ interface Props {
   projectId: string;
   name: string;
   // the project's notes that are in no other project, and the rest of them
-  onlyHereCount: number;
+  onlyHereIds: string[];
   alsoElsewhereCount: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,24 +29,18 @@ interface Props {
 export const DeleteProjectDialog = ({
   projectId,
   name,
-  onlyHereCount,
+  onlyHereIds,
   alsoElsewhereCount,
   open,
   onOpenChange,
 }: Props) => {
   const [isDeletingNotes, setIsDeletingNotes] = useState(true);
-  const isMountedRef = useRef(false);
 
   const navigate = useNavigate();
   const { displayErrorToast } = useDisplayErrorToast();
   const [deleteProject, { isLoading }] = useDeleteProjectMutation();
 
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
+  const onlyHereCount = onlyHereIds.length;
 
   // can't be dismissed while the request is pending
   const handleOpenChange = (isOpen: boolean) => {
@@ -60,14 +54,11 @@ export const DeleteProjectDialog = ({
     try {
       await deleteProject({
         projectId,
-        // without the checkbox there are no notes to delete
-        deleteNotes: onlyHereCount > 0 && isDeletingNotes,
+        // exactly the counted notes: one added meanwhile, e.g. on another device, stays
+        body: { noteIds: isDeletingNotes ? onlyHereIds : [] },
       }).unwrap();
-      // the user may have left the page during the request. Replaced, so Back
-      // doesn't open the deleted project
-      if (isMountedRef.current) {
-        void navigate('/projects', { replace: true });
-      }
+      // replaced, so Back doesn't open the deleted project
+      void navigate('/projects', { replace: true });
     } catch (e) {
       console.error('Delete project error:', e);
       displayErrorToast(e, 'Project delete failed');

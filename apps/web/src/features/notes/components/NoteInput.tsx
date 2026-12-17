@@ -38,6 +38,10 @@ export const NoteInput = ({
   const canSubmit = !!content.trim() && !isLoading;
 
   const onNoteSubmit = async () => {
+    // the Send button takes the focus on click, keep typing the next note. Not after
+    // the request: the user may be typing elsewhere by then
+    textareaRef.current?.focus();
+
     try {
       const response = await createNote({
         body: { content, projectId },
@@ -46,8 +50,6 @@ export const NoteInput = ({
       if (response.data) {
         onCreated?.(response.data);
       }
-      // the Send button takes the focus on click, keep typing the next note
-      textareaRef.current?.focus();
     } catch (e) {
       console.error(e);
       displayErrorToast(e, 'Note create failed');

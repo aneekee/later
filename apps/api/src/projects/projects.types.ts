@@ -21,7 +21,7 @@ export interface UpdateProjectServiceDto {
 export interface DeleteProjectServiceDto {
   projectId: string;
   userId: string;
-  deleteNotes: boolean;
+  noteIds: string[];
 }
 
 export interface GetProjectNotesServiceDto {

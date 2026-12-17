@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type SubmitEvent,
-} from 'react';
+import { useState, type KeyboardEvent, type SubmitEvent } from 'react';
 
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -18,8 +12,7 @@ interface Props {
   projectId: string;
   name: string;
   onRenamed: (name: string) => void;
-  // isFocusHere: the focus was still on the form, not on a field the user moved to
-  onClose: (isFocusHere: boolean) => void;
+  onClose: () => void;
 }
 
 /**
@@ -34,29 +27,15 @@ export const ProjectRenameForm = ({
   onClose,
 }: Props) => {
   const [draft, setDraft] = useState(name);
-  const formRef = useRef<HTMLFormElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const [renameProject, { isLoading }] = useRenameProjectMutation();
   const { displayErrorToast } = useDisplayErrorToast();
 
   const canSave = !!draft.trim() && !isLoading;
 
-  // the cursor after the last character
-  useEffect(() => {
-    const input = inputRef.current;
-    input?.focus();
-    input?.setSelectionRange(input.value.length, input.value.length);
-  }, []);
-
-  // Save loses the focus while disabled
-  const isFocusHere = () =>
-    document.activeElement === document.body ||
-    !!formRef.current?.contains(document.activeElement);
-
   const onCancel = () => {
     if (!isLoading) {
-      onClose(true);
+      onClose();
     }
   };
 
@@ -67,7 +46,7 @@ export const ProjectRenameForm = ({
     }
     // the API trims the name
     if (draft.trim() === name) {
-      onClose(true);
+      onClose();
       return;
     }
 
@@ -77,19 +56,15 @@ export const ProjectRenameForm = ({
         body: { name: draft },
       }).unwrap();
       onRenamed(response.data?.name ?? draft.trim());
-      onClose(isFocusHere());
+      onClose();
     } catch (e) {
       console.error('Rename project error:', e);
       displayErrorToast(e, 'Project rename failed');
-      if (document.activeElement === document.body) {
-        inputRef.current?.focus({ preventScroll: true });
-      }
     }
   };
 
   return (
     <form
-      ref={formRef}
       className="flex min-w-0 flex-1 items-center gap-2"
       onSubmit={(e) => void onSubmit(e)}
       onKeyDown={(e: KeyboardEvent) => {
@@ -101,7 +76,7 @@ export const ProjectRenameForm = ({
     >
       {/* readOnly instead of disabled while saving, keeps the focus */}
       <Input
-        ref={inputRef}
+        autoFocus
         value={draft}
         className="h-9"
         aria-label="Project name"

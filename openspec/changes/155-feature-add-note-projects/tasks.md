@@ -13,6 +13,7 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 | 7. Web: project page | 6 |
 | 8. Web: rename and delete | 7 |
 | 9. Final checks | 8 |
+| 10. Simplify after the review | 9 |
 
 **Setup**
 
@@ -129,6 +130,21 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
   - After that, scrolling to the end, a tier change, a tick and an edit block nothing (slowest frame 25 ms). Three actions have one short pause: opening the picker's sheet 0.3 s, closing it 0.2 s, adding a note 0.2 s. Judged not slow, so nothing was added. Not tried on a real phone.
 - [ ] 9.2 **Not done, left to the owner** (no Xcode or iOS Simulator on this machine). Phone keyboard: on the iOS Simulator or a real phone, open the picker's sheet. The keyboard stays closed until the search field is tapped, and then the field and the first rows stay visible above it. If neither is available, say so under this task and leave the check to the owner.
 - [x] 9.3 Walk through scenarios S1, S3 and S4 of `ask.md` in the browser from start to end, then run `openspec validate 155-feature-add-note-projects --strict` and the gate, and check that no temporary middleware is left in `git diff main`.
+
+## 10. Simplify after the review of PR 190
+
+Groups 5 to 8 describe what was built first. This group replaces parts of it, and where they differ, this group and the specs win.
+
+- [x] 10.1 `packages/types/src/projects.ts` and `apps/api/src/projects/`: deleting a project takes `noteIds` in the body instead of `deleteNotes` (design.md Decision 5). Verify with curl on a project with 9 notes, 2 of them also in another project: without a body and with an empty list all 9 stay; with all 9 ids, 7 go and 2 stay; an unlisted note, a note outside the project, UX's note and a made-up id stay; `"n1"`, a null character and `deleteNotes` give 400 and delete nothing; the 403s and the 401 as in 2.2.
+- [x] 10.2 `apps/web/src/shared/api/api.ts` and the three api files: `afterSaves`, without `patchReplay.ts` and the `patch*` helpers, and without the tier and text patches; `useBatchedTier.ts` and `useNoteEditor.ts` hold their values (design.md Decision 7). Verify in the browser with a slow save: a tier changed on a project page shows on the page of another project opened at once; a note ticked into a project shows on that project's page opened before the save ends; the Projects page shows the new count; a tier and a text saved while the feed loads its next page stay.
+- [x] 10.3 `setNoteProject` and `useNoteProjects.ts` (design.md Decision 6), and a created project shown by the refetch alone (Decision 11). Verify in the browser: a tick shows at once; a second click during the save does nothing; three projects save at the same time; a failure reverts only its own project with a toast; Undo works; creating from the picker ticks the project and can't be sent twice.
+- [x] 10.4 `ProjectPicker.tsx`: the sheet at every width, without `ui/popover.tsx` (design.md Decision 10). Verify in the browser: on desktop it opens at the right with the search field focused, and the first tick moves no row; on a phone it is as before; a note create that ends while it is open doesn't close it.
+- [x] 10.5 `ProjectHeader.tsx` and `ProjectRenameForm.tsx` (design.md Decision 12). Verify the rename checks of 8.1 in the browser.
+- [x] 10.6 `DeleteProjectDialog.tsx`: send the counted ids. Verify in the browser: the request holds them; a note added from another device after the page loaded stays; a note whose untick is still being saved stays.
+- [x] 10.7 One `LoadError` in `shared/components` for the feed and the projects pages; `NoteInput` takes the focus before its save. `CLAUDE.md`: the ownership exception and both cache rules. Verify with `git grep` that nothing names the removed files and helpers.
+- [x] 10.8 Run the gate, `pnpm check-types`, the API's tests and `openspec validate 155-feature-add-note-projects --strict`.
+  - The browser checks ran in a headless Chromium with slowed-down requests, because animation frames are throttled in the hidden in-app browser pane.
+  - Four API test files fail before they run any test, because jest can't resolve `src/…` and `generated/…`. No test or jest file changed here. The other tests pass.
 
 ## Workflow follow-up
 

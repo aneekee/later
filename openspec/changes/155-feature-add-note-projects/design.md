@@ -7,9 +7,11 @@ See proposal.md for why. ADR 0003 (a project is a label with a page) and ADR 000
 - **API.** `NotesService` reads and returns notes through one pair, `NOTE_SELECT` and `mapToNoteEntity` (`notes.utils.ts`), and guards each write with `checkNoteAccess`. `UpdateNoteDto` extends `CreateNoteDto`, so any field added to create is also accepted by edit. The feed ranks with raw SQL that reads only `notes`.
 - **Web cache.** Note mutations (`notes.api.ts`) patch every loaded `feedNotes` list and never refetch it, because refetching starts a new visit. `feedApi` keeps no unused data, so the feed's cache is gone once the user leaves the page: the feed and a project page are never loaded at the same time in one tab.
 - **The card.** `FeedItem.tsx` holds the tier slider (`useBatchedTier`), the editor (`useNoteEditor`, built for reuse in #82) and the delete dialog. All of it lives in `features/feed` apart from the editor.
-- **Patches land a frame late.** RTK batches `updateQueryData` to the next animation frame, after a component's own `setState` renders (#82). A component that switches from local state to a cached value has to bridge that frame.
+- **Patches land a frame late.** RTK batches `updateQueryData` to the next animation frame, after a component's own `setState` renders (#82). So a value lives in one place: the projects of a note in the cache, its tier and text in the card.
 
 **Where decisions come from.** The behavior in decisions 1 to 13 was agreed with the owner in #186 and while grilling this change. How the code does it (hooks, cache patches, components, file moves) is this design's proposal, for the owner to review. "Defaults" lists the behavior and scope that were proposed as defaults, and which of them the owner confirmed on review.
+
+**Simplified after the review of PR 190 (2026-12-17).** The owner prefers a simple solution to covering rare cases: ignore them, hide them from the user or fetch again. Decisions 5 to 8 and 10 to 12 were revised for that. Their "Rejected" lists name what was built first.
 
 ## Goals / Non-Goals
 
@@ -29,14 +31,14 @@ See proposal.md for why. ADR 0003 (a project is a label with a page) and ADR 000
 
 ```
 card: tick a project
-  useNoteProjects ── shows it at once (local)
-        └─ PUT /api/v1/notes/:noteId/projects/:projectId
-             ├─ 200 ──> addNoteToProject patches `projects` in the loaded lists
+  useNoteProjects ── ignores the click if this project is being saved
+        └─ setNoteProject patches `projects` in the loaded lists at once
              │            feedNotes (feedApi) and projectNotes (projectsApi)
-             └─ error ──> local state reverts, toast
+             └─ PUT or DELETE /api/v1/notes/:noteId/projects/:projectId
+                  └─ error ──> the opposite patch, toast
 
 project page
-  GET /api/v1/projects/:id/notes ──> { project, items } ──> projectNotes cache
+  running saves end ──> GET /api/v1/projects/:id/notes ──> { project, items } ──> projectNotes cache
         header count, delete dialog's N and M ── derived from the cached notes
 ```
 
@@ -66,7 +68,7 @@ Rejected: a `citext` column with `@@unique([userId, name])`, which needs an exte
 | `GET v1/projects` | 200, `{ items: ProjectEntity[] }`, newest first |
 | `POST v1/projects` `{ name }` | 201, `ProjectEntity` |
 | `PATCH v1/projects/:projectId` `{ name }` | 200, `ProjectEntity` |
-| `DELETE v1/projects/:projectId?deleteNotes=` | 200, no data |
+| `DELETE v1/projects/:projectId` `{ noteIds? }` | 200, no data |
 | `GET v1/projects/:projectId/notes` | 200, `{ project: ProjectEntity, items: NoteEntity[] }` |
 | `PUT v1/notes/:noteId/projects/:projectId` | 200, no data |
 | `DELETE v1/notes/:noteId/projects/:projectId` | 200, no data |
@@ -87,43 +89,42 @@ Rejected: `GET v1/notes?projectId=` (that route takes 1 to 50 ids and keeps thei
 
 Rejected: `POST v1/projects/:projectId/notes`, a second create path that would have to repeat the tier and seen rules; and creating the note first and adding it with a second request, which can leave a note outside the project.
 
-### 5. Deleting a project picks its notes at that moment, in one transaction
+### 5. Deleting a project deletes only the notes the user confirmed
 
-With `deleteNotes=true`, one `$transaction` first deletes the notes where `userId` matches and `projects: { some: { projectId }, every: { projectId } }`, then the project. Cascades remove the memberships. A missing `deleteNotes` counts as false, so a caller that forgets it loses nothing. The query string's `'true'` and `'false'` are turned into booleans by a `@Transform`, and `@IsBoolean` rejects the rest. (`transform: true` alone doesn't convert them.)
+The body holds `noteIds`, the ids of the notes the dialog counted. One `$transaction` first deletes the notes where `id` is in that list, `userId` matches and `projects: { some: { projectId }, every: { projectId } }`, then the project. Cascades remove the memberships. A missing list counts as empty, so a caller that forgets it loses nothing.
+
+The list only narrows the server's own check: a note in another project stays even when it is listed. A note the dialog never counted, e.g. one added from another device, stays in no project. The dialog takes the ids from the cache, where a running tick or untick already shows, so it isn't deleted by mistake.
 
 This is a third bulk exception to `checkNoteAccess`. It filters by `user_id` and by membership in a project that was just checked, and `CLAUDE.md` lists it.
 
-Rejected: sending the ids of the notes to delete (the page's list can be out of date, and a note added to another project meanwhile would be lost), and a default of true on the API.
+Rejected: a `deleteNotes` flag with which the server picks the notes at that moment (built first). It could permanently delete notes the dialog never counted.
 
 ### 6. A tick shows at once and is saved right away
 
-`useNoteProjects(note)`, next to `useBatchedTier`, holds the user's latest choice per project on top of the cached `projects`, and returns the projects to show, `toggle(project, ticked)` and `silence()`.
+`setNoteProject({ noteId, project, isTicked })` is one mutation that sends a PUT or a DELETE. It patches `projects` in the loaded lists before the request, and patches the opposite when it fails. Both work by the project's id, so overlapping ticks of different projects don't disturb each other. The card shows the cached `projects` and holds no copy.
 
-- Each project has its own send loop without a pause: send the latest choice, and when it responds, send again if the choice changed meanwhile. Requests for one note and project never overlap. Different projects don't wait for each other.
-- On success the mutation patches the cache. The local choice is dropped once the cached `projects` agree with it, which bridges the late frame.
-- On failure the local choice is dropped, the card shows the cached state and a toast shows. If the user already went back to the saved state, there is nothing to report.
-- `silence()` runs from the card's `onBeforeDelete`, with the tier's `cancel()` and the editor's `silence()`.
-- The hook lives in the card, not in the picker, so closing the picker doesn't lose a running change.
+`useNoteProjects(noteId)` returns `toggle(project, isTicked)`. It keeps the ids of the projects whose change is being saved and ignores another click on them, so requests for one note and project never overlap. On failure it shows a toast. It lives in the card, so closing the picker doesn't lose a running change.
 
-Rejected: an optimistic patch of the cache with `patchResult.undo()`, whose undo is recorded by position in the list and goes wrong when two ticks overlap; a pause that batches ticks, as the tier has, because each tick is a separate choice; and an Apply button in the picker.
+After a failed untick the chip comes back in last place until the next load.
 
-### 7. Mutations patch both lists, each only its own field
+Rejected: the user's choices as local state over the cache, with a send loop per project, a bridge for the late frame and `silence()` (built first; about 140 lines for a second click within one request's time); `patchResult.undo()`, which is recorded by position in the list and goes wrong when two ticks overlap; a pause that batches ticks, as the tier has, because each tick is a separate choice; and an Apply button in the picker.
 
-`notes.api.ts` gets one helper that runs a change on the items of every loaded `feedNotes` list and every loaded `projectNotes` list, and all note mutations use it:
+### 7. Mutations patch what the cards don't hold, and a new page waits for running saves
 
 | Mutation | Patches |
 | --- | --- |
-| `setNoteTier` | `tier` |
-| `updateNote` | `content` (its response now has `projects` too, and they are ignored, as the tier is) |
-| `addNoteToProject`, `removeNoteFromProject` | one entry in `projects` |
-| `deleteNote` | removes the item, and lowers `feedOrder`'s total as today |
+| `setNoteTier`, `updateNote` | nothing: the card holds its tier and text while it is on the page |
+| `setNoteProject` | one entry in `projects`, in the loaded `feedNotes` and `projectNotes` lists |
+| `deleteNote` | removes the item from both lists, and lowers `feedOrder`'s total as today |
 | `createNote` | with a `projectId`, puts the returned note at the top of that project's list; the feed is never patched |
 
-None of them refetches or invalidates `feedOrder`, `feedNotes` or `projectNotes`. The list of projects is different: `projects` has a tag that creating, renaming and deleting a project invalidate, and it is requested again each time the Projects page or a picker opens. `createProject` also puts the new project at the top of the cached list, so the picker can show it ticked without waiting.
+None of them refetches or invalidates `feedOrder`, `feedNotes` or `projectNotes`. The list of projects is different: `projects` has a tag that creating, renaming and deleting a project invalidate, and it is requested again each time the Projects page or a picker opens.
 
-**A change saved while a list loads** isn't lost. Leaving a project page sends a pending tier change at the same time as the request of the page that opens, so the response can hold the old tier and arrive after the save. The same goes for the other mutations, for the project's name, for `feedOrder`, and for the feed's next page, whose response brings back the loaded pages as they were when the request started. So a running list request keeps the patches of the saves that finish meanwhile, and repeats them in that order on its own response (`createPatchReplay`, `shared/api/patchReplay.ts`). Every patch of these lists goes through `patchFeedOrder`, `patchFeedNotes` or `patchProjectNotes`. A failed request drops its patches, because the next one starts after the saves.
+**A page opened while a change is being saved** would read the old data. Leaving a project page even sends a pending tier change at the same time as the next page's request. So `baseQueryWithCookies` keeps the running mutations, and a query with `extraOptions: { afterSaves: true }` waits for them before it is sent: `feedOrder`, `projectNotes` and `projects`. `feedNotes` doesn't have it. Its first page comes after `feedOrder`, and waiting before a next page would widen the moment in which RTK holds an old copy of the loaded pages.
 
-Rejected: invalidating `projectNotes` after a change, which would reorder the page under the reader; and waiting for RTK's running request (`getRunningQueryThunk`) before patching, which tracks one request per list and misses the second one when a page is closed and opened again while its first request still runs.
+**Why the tier and the text aren't patched.** Cards never unmount within a visit, so nothing read the patch. With it, the next feed page brought back the old tier from its copy, and the slider jumped back (`main` has this bug).
+
+Rejected: replaying the patches on the response of each running list request (`createPatchReplay`, built first): more code, and it can't add a note that the response lacks; invalidating `projectNotes` after a change, which would reorder the page under the reader.
 
 ### 8. The project page loads fresh and then holds still
 
@@ -143,28 +144,30 @@ Chips come from the note's `projects`, in the API's order, with the projects tic
 
 Rejected: links in the feed (the ask's version): leaving the feed ends the visit, and a tap while scrolling would do that by accident. Also rejected: the page's own chip on every card, and a sideways-scrolling row of chips.
 
-### 10. The picker is a list of checkboxes in a popover or a sheet
+### 10. The picker is a list of checkboxes in a sheet
 
-`ProjectPicker` renders the same body in a Radix `Popover` (768 px and wider) or in the existing `Sheet` from the bottom. The body is a search `Input` and a list of Radix `Checkbox` rows with labels.
+`ProjectPicker` opens the existing `Sheet`. Its body is a search `Input` and a list of Radix `Checkbox` rows with labels.
 
-- **The sheet** is about 90% of the screen's height, with the search field above the list, so the keyboard covers only the end of the list. Radix focuses the first field when it opens, which would open the keyboard, so the sheet prevents that and focuses itself.
-- **`useIsMobile` is called in `ProjectPicker`, which is mounted with the card,** not in the body: the hook returns false on its first render, and the body would open as a popover for a moment on a phone.
+- **On a phone** the sheet opens from the bottom and is about 90% of the screen's height, with the search field above the list, so the keyboard covers only the end of the list. Radix focuses the first field when it opens, which would open the keyboard, so the sheet prevents that and focuses itself.
+- **On desktop** the same sheet opens at the right side, and the search field takes the focus.
+- **It's modal,** so a note input that takes the focus after a save can't close it.
+- **`useIsMobile` is called in `ProjectPicker`, which is mounted with the card,** not in the sheet: the hook returns false on its first render, and the sheet would start to open at the wrong side on a phone.
 - **The order** is computed from the ids that were ticked when the picker opened. A refetch can add or remove rows but not move them.
-- `popover` and `checkbox` come from `shadcn add`, on the installed `radix-ui`. Its generated files import `cn` from a package named `cn` and add that package: fix the import to `@/shared/lib/utils`, remove the package, and don't let it overwrite existing files.
+- `checkbox` comes from `shadcn add`, on the installed `radix-ui`. Its generated file imports `cn` from a package named `cn` and adds that package: fix the import to `@/shared/lib/utils`, remove the package, and don't let it overwrite existing files.
 
-Rejected: the shadcn `combobox`, which the ask's sketch names and which needs `@base-ui/react`, and `command`, which needs `cmdk`. Each adds a dependency, and the rows here are checkboxes that should announce as such. The price is no arrow-key movement in the list: Tab and Space work. Also rejected: `vaul` for the sheet (a dependency for a drag gesture nobody asked for).
+Rejected: a popover by the button on desktop (built first). It is a second layout, and it moves when the first tick adds the chip row above the button, so a quick second click hits the wrong row. Also rejected: the shadcn `combobox`, which the ask's sketch names and which needs `@base-ui/react`, and `command`, which needs `cmdk`. Each adds a dependency, and the rows here are checkboxes that should announce as such. The price is no arrow-key movement in the list: Tab and Space work. Also rejected: `vaul` for the sheet (a dependency for a drag gesture nobody asked for).
 
 ### 11. Creating a project from the picker
 
-"Create" shows when the list has loaded, the trimmed text is 1 to 100 characters, and no project has that name ignoring case. It calls `createProject`, then the same `toggle`. If the second step fails, the project stays, unticked, and the toggle's toast shows. The search text stays after creating, so the new project shows ticked in the place of the Create option.
+"Create" shows when the list has loaded, the trimmed text is 1 to 100 characters, and no project has that name ignoring case. It calls `createProject`, then the same `toggle`. If the second step fails, the project stays, unticked, and the toggle's toast shows. The search text stays after creating. The new project reaches the list through the refetch that its tag causes, and Create stays disabled until then, so it can't be pressed twice.
 
 Rejected: one API route that creates a project and adds the note. It would save a request and a rare half-done state, and it would be a second way to do both.
 
 ### 12. The Projects page, rename and delete
 
 - The list, the create field, and rename and delete on the project's own page only. Rejected: a menu on each row (two places for the same actions).
-- Rename waits for the server, as the note editor does, with Save and Cancel buttons because a phone has no Esc key. An unchanged name closes the field without a request. The header keeps showing the saved name until the cache has it.
-- Delete follows `DeleteFeedNoteDialog`: it can't be closed while the request runs. On success the app goes to `/projects` with `replace`, so Back doesn't open the deleted project.
+- Rename waits for the server, as the note editor does, with Save and Cancel buttons because a phone has no Esc key. An unchanged name closes the field without a request. The header holds the name in its own state, so the rename patches nothing. The field only takes the focus when it opens: the focus isn't given back to the pencil. Rejected: handling the focus by hand, as the note editor does.
+- Delete follows `DeleteFeedNoteDialog`: it can't be closed while the request runs. On success the app goes to `/projects` with `replace`, so Back doesn't open the deleted project. Someone who pressed Back during the request lands there too.
 - The project page's header scrolls with the page. New notes show at the top, next to the input, so a sticky header would only take room on a phone.
 
 ### 13. The card and the input move to `features/notes`
@@ -251,15 +254,18 @@ CREATE UNIQUE INDEX "projects_user_id_lower_name_key" ON "projects" ("user_id", 
 
 ## Types (`@later/types`)
 
-- **`projects.ts` (new):** `ProjectEntity { id, name, createdAt, noteCount }`, `GetProjectsSuccessResponse`, `CreateProjectRequestBody`, `CreateProjectSuccessResponse`, `UpdateProjectRequestBody`, `UpdateProjectSuccessResponse`, `DeleteProjectQueryParams { deleteNotes?: boolean }`, `DeleteProjectSuccessResponse`, `GetProjectNotesSuccessResponse` (`{ project, items }`).
+- **`projects.ts` (new):** `ProjectEntity { id, name, createdAt, noteCount }`, `GetProjectsSuccessResponse`, `CreateProjectRequestBody`, `CreateProjectSuccessResponse`, `UpdateProjectRequestBody`, `UpdateProjectSuccessResponse`, `DeleteProjectRequestBody { noteIds?: string[] }`, `DeleteProjectSuccessResponse`, `GetProjectNotesSuccessResponse` (`{ project, items }`).
 - **`notes.ts`:** `NoteProjectEntity { id, name }`, `NoteEntity.projects: NoteProjectEntity[]`, `CreateNoteRequestBody.projectId?: string`, `AddNoteToProjectSuccessResponse`, `RemoveNoteFromProjectSuccessResponse`.
 
 ## Risks / Trade-offs
 
-- [Deleting a project with its notes can't be undone] → The dialog states N, only notes in no other project go, and unticking the checkbox keeps every note. N is what the page shows; the server decides at the moment of deletion, so the two can differ if another tab changed something.
-- [A note is added to another project in the instant between the transaction's two statements, or a tick or untick is still running when the deletion is confirmed] → The note could be deleted although it just changed. It needs two actions on the same note within one request's time, so it's accepted.
+- [Deleting a project with its notes can't be undone] → The dialog states N, only notes in no other project go, and unticking the checkbox keeps every note. N is what the page shows, and the app sends exactly those ids. The server may delete fewer, never more.
+- [A tick or untick is still running when the deletion is confirmed] → The tick is already in the cache, so the note isn't among the ids that are sent, and it stays.
+- [A project is ticked, or a note deleted, at the moment the feed loads its next page] → That response brings back the loaded pages as they were when the request started, so the chip or the card can show its old state until the next visit. The change is saved. `main` has the same for a deleted card. Accepted.
+- [A project is ticked and fails while its note is being deleted] → An extra toast. Accepted.
+- [A save hangs] → A page opened meanwhile shows its skeleton until the save ends. Accepted.
 - [Production's locale doesn't lower Polish or Cyrillic letters] → Duplicates that differ in case would get through the API, though the picker, which compares in the browser, still wouldn't offer to create them. The owner's check comes before the migration, and the ICU collation is the fallback. Its `lower()` was checked locally; an index on it was not.
-- [The web app is released before the API] → Notes arrive without `projects` and the cards would crash. `useNoteProjects` treats a missing list as empty, as the tier slider does with an unknown tier, and the picker shows its error.
+- [The web app is released before the API] → Notes arrive without `projects` and the cards would crash. `NoteCard` treats a missing list as empty, as the tier slider does with an unknown tier, and the picker shows its error.
 - [A project or note deleted between the access check and the write gives a 500] → The same race exists for notes today.
 - [200 cards, each with a slider and a picker button, are slow on a phone] → Task 9.1 checks it. The picker's body is only rendered while it is open. If it's slow, report it to the owner before adding paging or virtualization.
 - [A 403 makes the web app refresh the session and repeat the request once] → Existing behavior of `baseQueryWithCookies`. A missing project therefore shows two requests in the network tab.

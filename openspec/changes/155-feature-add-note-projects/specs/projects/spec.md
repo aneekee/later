@@ -147,50 +147,55 @@ A user SHALL NOT have two projects whose names differ only in case. Creating or 
 
 ### Requirement: The owner can delete a project
 
-`DELETE /api/v1/projects/:projectId` SHALL delete the project and respond 200 with message `"Delete project successful"`. Without `deleteNotes=true` it SHALL delete no note, and the project's notes SHALL only stop being in it.
+`DELETE /api/v1/projects/:projectId` SHALL delete the project and respond 200 with message `"Delete project successful"`. Without `noteIds` in the body it SHALL delete no note, and the project's notes SHALL only stop being in it.
 
 #### Scenario: Deleting only the project
 
-- **WHEN** the owner of a project with 9 notes calls `DELETE /api/v1/projects/p1` or `DELETE /api/v1/projects/p1?deleteNotes=false`
+- **WHEN** the owner of a project with 9 notes calls `DELETE /api/v1/projects/p1` without a body or with `{ "noteIds": [] }`
 - **THEN** the response status is 200 and the message is `"Delete project successful"`
 - **AND** the project no longer exists and all 9 notes still do
 - **AND** the notes' tiers and last-seen times are the same as before
 
 ### Requirement: Deleting a project can delete its notes
 
-With `deleteNotes=true`, deleting a project SHALL also delete the notes that are in no other project at that moment, whatever the web app showed before. Notes that are also in another project SHALL stay. The project and the notes SHALL be deleted together or not at all.
+With `{ "noteIds": [...] }`, deleting a project SHALL also delete the listed notes that are in this project and in no other at that moment. Every other note SHALL stay, whether it is listed or not. The project and the notes SHALL be deleted together or not at all.
 
 #### Scenario: Some notes are in another project
 
-- **WHEN** a project holds 9 notes, 2 of them are also in another project, and the owner calls `DELETE /api/v1/projects/p1?deleteNotes=true`
+- **WHEN** a project holds 9 notes, 2 of them are also in another project, and the owner deletes it with the ids of all 9
 - **THEN** the project and 7 notes are deleted
 - **AND** the other 2 notes stay, in their other project
 
 #### Scenario: A note changed since the page loaded
 
-- **WHEN** a note is added to a second project in another tab after the project page loaded, and the owner then deletes the first project with `deleteNotes=true`
+- **WHEN** a note is added to a second project in another tab after the project page loaded, and the owner then deletes the first project with that note's id in the list
 - **THEN** that note stays
+
+#### Scenario: A note that isn't listed
+
+- **WHEN** a note is put in the project after the list of ids was made, and the owner deletes the project with that list
+- **THEN** that note stays, in no project
 
 #### Scenario: Notes outside the project
 
-- **WHEN** the owner deletes a project with `deleteNotes=true`
-- **THEN** their notes that weren't in it, in other projects or in none, stay
+- **WHEN** the owner deletes a project with the ids of notes that aren't in it: their own ones, another user's or made-up ones
+- **THEN** the response status is 200, the project is deleted and those notes stay
 
-### Requirement: The deleteNotes flag is validated
+### Requirement: The notes to delete are validated
 
-Deleting a project SHALL accept only `true` or `false` as `deleteNotes`, and no other query field. Anything else SHALL get 400 and delete nothing.
+`noteIds` SHALL be a list of texts without null characters, and deleting a project SHALL accept no other body field. Anything else SHALL get 400 and delete nothing.
 
-#### Scenario: Unknown value
+#### Scenario: Not a list
 
-- **WHEN** the owner calls `DELETE /api/v1/projects/p1?deleteNotes=yes`
+- **WHEN** the owner calls `DELETE /api/v1/projects/p1` with `{ "noteIds": "n1" }`
 - **THEN** the response status is 400
-- **AND** the response message contains `"deleteNotes must be a boolean value"`
+- **AND** the response message contains `"noteIds must be an array"`
 - **AND** the project still exists
 
 #### Scenario: Unknown field
 
-- **WHEN** the owner calls `DELETE /api/v1/projects/p1?force=true`
-- **THEN** the response status is 400 and the message contains `"property force should not exist"`
+- **WHEN** the owner calls `DELETE /api/v1/projects/p1` with `{ "deleteNotes": true }`
+- **THEN** the response status is 400 and the message contains `"property deleteNotes should not exist"`
 
 ### Requirement: Only the owner can use a project
 
@@ -360,6 +365,25 @@ The project page's note input SHALL work as the feed's, with the placeholder "Ad
 - **WHEN** creating the note fails
 - **THEN** the input keeps the text, an error toast shows the server's message, or `"Note create failed"` when there is none, and no card is added
 
+### Requirement: A page opened right after a change shows it
+
+The Projects page, a project's page, the Feed page and the picker's list SHALL wait for the changes that are still being saved before they request their data, so they show the result of those changes.
+
+#### Scenario: Ticked, then opened
+
+- **WHEN** the user ticks "Web performance" on a card of another project's page, and opens the page of "Web performance" before the change is saved
+- **THEN** that page shows the note
+
+#### Scenario: Tier changed, then opened
+
+- **WHEN** the user changes a note's tier on a project page and at once opens the page of another project that holds the note
+- **THEN** that page shows the new tier
+
+#### Scenario: Counts
+
+- **WHEN** the user unticks a project on a card and opens the Projects page before the change is saved
+- **THEN** that project's count no longer includes the note
+
 ### Requirement: A card taken out of the page's project stays, dimmed
 
 When the user unticks the page's own project on a card, the card SHALL keep its place, dimmed, with the line "Removed from this project" and an Undo button. It SHALL be gone the next time the page loads. The header's count SHALL NOT include it.
@@ -461,7 +485,17 @@ Confirming SHALL delete the project, with its notes only when the checkbox shows
 #### Scenario: With its notes
 
 - **WHEN** the user confirms with the checkbox on
-- **THEN** the project is deleted with `deleteNotes=true`, and the Projects page opens without it
+- **THEN** the request holds the ids of the notes the checkbox counted, those notes and the project are deleted, and the Projects page opens without the project
+
+#### Scenario: A note added from another device
+
+- **WHEN** a note is put in the project from another device after the page loaded, and the user confirms with the checkbox on
+- **THEN** that note stays
+
+#### Scenario: A note that is still being taken out
+
+- **WHEN** the user unticks the page's project on a card, and confirms the deletion with the checkbox on before that change is saved
+- **THEN** the checkbox didn't count the note, and the note stays
 
 #### Scenario: Keeping the notes
 
@@ -557,12 +591,22 @@ On a project page, a card SHALL NOT show a chip for the page's own project, and 
 
 ### Requirement: The card's project picker
 
-Each card's footer SHALL have a button labeled "Projects", with a layers icon, between the edit and delete buttons. On screens at least 768 px wide it SHALL open a popover. On narrower ones it SHALL open a sheet from the bottom, nearly as tall as the screen, with the search field at the top and the list right under it.
+Each card's footer SHALL have a button labeled "Projects", with a layers icon, between the edit and delete buttons. It SHALL open a sheet with the search field at the top and the list right under it. On screens at least 768 px wide the sheet SHALL open at the right side of the window. On narrower ones it SHALL open from the bottom, nearly as tall as the screen.
 
 #### Scenario: Desktop
 
 - **WHEN** the user presses "Projects" on a card on a 1280 px wide screen
-- **THEN** a popover with a search field and the list of projects opens by the button, and the search field has focus
+- **THEN** a sheet with a search field and the list of projects opens at the right side of the window, and the search field has focus
+
+#### Scenario: Ticking the first project
+
+- **WHEN** the user ticks a project on a note that is in none, and the card gets its chip row
+- **THEN** the rows of the picker don't move
+
+#### Scenario: A note is created while the picker is open
+
+- **WHEN** the user sends a note from the page's input and opens a card's picker before the note is created
+- **THEN** the picker stays open with its search text when the creation ends
 
 #### Scenario: Phone
 
@@ -621,7 +665,7 @@ Typing in the picker's search field SHALL show only the projects whose name cont
 
 ### Requirement: Ticking a project saves at once
 
-Ticking or unticking a project in the picker SHALL show on the card and in the picker immediately, and SHALL send the change right away. The picker SHALL stay open. Requests for the same note and project SHALL NOT overlap, and the last choice SHALL be the one that is saved.
+Ticking or unticking a project in the picker SHALL show on the card and in the picker immediately, and SHALL send the change right away. The picker SHALL stay open. While a change of a project is being saved, another click on that project SHALL do nothing. The other projects SHALL stay clickable.
 
 #### Scenario: Ticking
 
@@ -640,13 +684,13 @@ Ticking or unticking a project in the picker SHALL show on the card and in the p
 
 #### Scenario: Quick change of mind
 
-- **WHEN** the user ticks a project and unticks it before the first request has responded
-- **THEN** the second request is sent only after the first one ends
-- **AND** the note ends up out of the project
+- **WHEN** the user ticks a project and clicks it again before the request has responded
+- **THEN** the project stays ticked and no second request is sent
+- **AND** once the request has responded, a click unticks it
 
 ### Requirement: A failed project change reverts
 
-When putting a note in a project or taking it out fails, that project's checkbox and chip SHALL go back to the last saved state, and an error toast SHALL show the server's message, or `"Couldn't change the note's projects"` when there is none. Other projects' changes SHALL stay.
+When putting a note in a project or taking it out fails, that project's checkbox and chip SHALL go back to the last saved state (a chip that comes back MAY show last), and an error toast SHALL show the server's message, or `"Couldn't change the note's projects"` when there is none. Other projects' changes SHALL stay.
 
 #### Scenario: Project deleted in another tab
 
@@ -703,12 +747,3 @@ When creating the project fails, nothing SHALL be ticked, the search text SHALL 
 
 - **WHEN** the project is created and the request that puts the note in it fails
 - **THEN** the picker lists the new project unticked, the card has no chip for it, and an error toast shows
-
-### Requirement: Deleting a note silences its project changes
-
-Confirming a note's deletion SHALL ignore the result of its project changes that are still running.
-
-#### Scenario: Delete right after a tick
-
-- **WHEN** the user ticks a project and confirms the note's deletion before the request responds, and the request then fails
-- **THEN** no toast about the note's projects is shown

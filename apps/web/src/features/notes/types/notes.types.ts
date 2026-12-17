@@ -25,22 +25,11 @@ export interface DeleteNoteParams {
   noteId: string;
 }
 
-export interface AddNoteToProjectParams {
+export interface SetNoteProjectParams {
   noteId: string;
   // the name too, for the loaded lists
   project: NoteProjectEntity;
-}
-
-export interface RemoveNoteFromProjectParams {
-  noteId: string;
-  projectId: string;
-}
-
-// the user's latest choice for one project, shown over the cached projects
-export interface NoteProjectChoice {
-  project: NoteProjectEntity;
   isTicked: boolean;
-  isSaved: boolean;
 }
 
 // what useNoteEditor gives NoteEditor
