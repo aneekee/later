@@ -38,11 +38,11 @@ export const DeleteNoteDialog = ({
     onOpenChange(isOpen);
   };
 
-  // on success the note leaves the loaded lists, the card unmounts with this dialog
   const onDelete = async () => {
     onBeforeDelete();
     try {
       await deleteNote({ noteId: item.id }).unwrap();
+      onOpenChange(false);
     } catch (e) {
       console.error('Delete note error:', e);
       displayErrorToast(e, 'Note delete failed');

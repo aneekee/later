@@ -1,8 +1,6 @@
 import { Send } from 'lucide-react';
 import { useRef, useState } from 'react';
 
-import type { NoteEntity } from '@later/types';
-
 import { Button } from '@/shared/components/ui/button';
 import { Spinner } from '@/shared/components/ui/spinner';
 import { Textarea } from '@/shared/components/ui/textarea';
@@ -15,7 +13,6 @@ interface Props {
   // the project to create the notes in, none in the feed
   projectId?: string;
   placeholder?: string;
-  onCreated?: (note: NoteEntity) => void;
 }
 
 /**
@@ -26,7 +23,6 @@ interface Props {
 export const NoteInput = ({
   projectId,
   placeholder = 'Add a note…',
-  onCreated,
 }: Props) => {
   const [content, setContent] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -43,13 +39,8 @@ export const NoteInput = ({
     textareaRef.current?.focus();
 
     try {
-      const response = await createNote({
-        body: { content, projectId },
-      }).unwrap();
+      await createNote({ body: { content, projectId } }).unwrap();
       setContent('');
-      if (response.data) {
-        onCreated?.(response.data);
-      }
     } catch (e) {
       console.error(e);
       displayErrorToast(e, 'Note create failed');

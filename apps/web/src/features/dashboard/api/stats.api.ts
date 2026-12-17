@@ -1,19 +1,8 @@
-import { createApi } from '@reduxjs/toolkit/query/react';
-
 import type { GetNotesTotalsSuccessResponse } from '@later/types';
 
-import { baseQueryWithCookies } from '@/shared/api/api';
+import { api } from '@/shared/api/api';
 
-export const statsApi = createApi({
-  reducerPath: 'statsApi',
-  baseQuery: baseQueryWithCookies,
-  tagTypes: ['NotesTotals'],
-  endpoints: () => ({}),
-  keepUnusedDataFor: 0,
-  refetchOnMountOrArgChange: true,
-});
-
-export const statsApiEndpoints = statsApi.injectEndpoints({
+export const statsApiEndpoints = api.injectEndpoints({
   endpoints: (builder) => ({
     notesTotals: builder.query<GetNotesTotalsSuccessResponse, void>({
       query: () => ({

@@ -2,10 +2,13 @@ import type { RefObject } from 'react';
 
 import type {
   CreateNoteRequestBody,
-  NoteProjectEntity,
   SetNoteTierRequestBody,
   UpdateNoteRequestBody,
 } from '@later/types';
+
+export interface GetNotesParams {
+  ids: string[];
+}
 
 export interface CreateNoteParams {
   body: CreateNoteRequestBody;
@@ -27,8 +30,7 @@ export interface DeleteNoteParams {
 
 export interface SetNoteProjectParams {
   noteId: string;
-  // the name too, for the loaded lists
-  project: NoteProjectEntity;
+  projectId: string;
   isTicked: boolean;
 }
 

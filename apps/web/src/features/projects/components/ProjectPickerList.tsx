@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { PlusIcon, RefreshCw, SearchIcon } from 'lucide-react';
+import { toast } from 'sonner';
 
 import type { NoteProjectEntity } from '@later/types';
 
+import { useSetNoteProjectMutation } from '@/features/notes/api/notes.api';
 import { Button } from '@/shared/components/ui/button';
 import { Checkbox } from '@/shared/components/ui/checkbox';
 import { Input } from '@/shared/components/ui/input';
@@ -16,19 +18,27 @@ import {
 import { PROJECT_NAME_MAX_LENGTH } from '../const/projects.constants';
 
 interface Props {
+  noteId: string;
   tickedProjects: NoteProjectEntity[];
-  onToggle: (project: NoteProjectEntity, isTicked: boolean) => void;
+  pageProjectId?: string;
 }
 
 const ROW_CLASS_NAME =
   'flex h-11 w-full shrink-0 cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm hover:bg-muted md:h-8';
 
-export const ProjectPickerList = ({ tickedProjects, onToggle }: Props) => {
+export const ProjectPickerList = ({
+  noteId,
+  tickedProjects,
+  pageProjectId,
+}: Props) => {
   const [search, setSearch] = useState('');
   // the rows never move while the picker is open, whatever is ticked meanwhile
-  const [firstIds] = useState(() => new Set(tickedProjects.map((p) => p.id)));
+  const [firstIds] = useState(() => tickedProjects.map((p) => p.id));
+  // shown at once, the card's chips follow when its note is loaded again
+  const [tickedIds, setTickedIds] = useState(firstIds);
 
   const { data, isError, isFetching, refetch } = useProjectsQuery(undefined);
+  const [setNoteProject] = useSetNoteProjectMutation();
   const [createProject, { isLoading: isCreating }] = useCreateProjectMutation();
   const { displayErrorToast } = useDisplayErrorToast();
 
@@ -42,14 +52,40 @@ export const ProjectPickerList = ({ tickedProjects, onToggle }: Props) => {
     p.name.toLowerCase().includes(lowerName),
   );
   const rows = [
-    ...matches.filter((p) => firstIds.has(p.id)),
-    ...matches.filter((p) => !firstIds.has(p.id)),
+    ...matches.filter((p) => firstIds.includes(p.id)),
+    ...matches.filter((p) => !firstIds.includes(p.id)),
   ];
   const canCreate =
     !!projects &&
     name.length > 0 &&
     name.length <= PROJECT_NAME_MAX_LENGTH &&
     !projects.some((p) => p.name.toLowerCase() === lowerName);
+
+  const onToggle = async (projectId: string, isTicked: boolean) => {
+    const setTicked = (isOn: boolean) => {
+      setTickedIds((prev) =>
+        isOn ? [...prev, projectId] : prev.filter((id) => id !== projectId),
+      );
+    };
+
+    setTicked(isTicked);
+    try {
+      await setNoteProject({ noteId, projectId, isTicked }).unwrap();
+      // the card leaves the project's page, and this picker closes with it
+      if (!isTicked && projectId === pageProjectId) {
+        toast('Removed from this project', {
+          action: {
+            label: 'Undo',
+            onClick: () => void onToggle(projectId, true),
+          },
+        });
+      }
+    } catch (e) {
+      console.error('Change note projects error:', e);
+      displayErrorToast(e, "Couldn't change the note's projects");
+      setTicked(!isTicked);
+    }
+  };
 
   const onCreate = async () => {
     if (!canCreate || isBusy) {
@@ -59,8 +95,7 @@ export const ProjectPickerList = ({ tickedProjects, onToggle }: Props) => {
     try {
       const response = await createProject({ body: { name } }).unwrap();
       if (response.data) {
-        const { id, name } = response.data;
-        onToggle({ id, name }, true);
+        await onToggle(response.data.id, true);
       }
     } catch (e) {
       console.error('Create project error:', e);
@@ -94,12 +129,9 @@ export const ProjectPickerList = ({ tickedProjects, onToggle }: Props) => {
         {rows.map((project) => (
           <label key={project.id} className={ROW_CLASS_NAME}>
             <Checkbox
-              checked={tickedProjects.some((p) => p.id === project.id)}
+              checked={tickedIds.includes(project.id)}
               onCheckedChange={(checked) =>
-                onToggle(
-                  { id: project.id, name: project.name },
-                  checked === true,
-                )
+                void onToggle(project.id, checked === true)
               }
             />
             <span className="truncate" title={project.name}>

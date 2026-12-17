@@ -14,6 +14,7 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 | 8. Web: rename and delete | 7 |
 | 9. Final checks | 8 |
 | 10. Simplify after the review | 9 |
+| 11. Queries and invalidation | 10 |
 
 **Setup**
 
@@ -133,7 +134,7 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 10. Simplify after the review of PR 190
 
-Groups 5 to 8 describe what was built first. This group replaces parts of it, and where they differ, this group and the specs win.
+Groups 5 to 8 describe what was built first. This group replaces parts of it, and group 11 replaces parts of this one. Where they differ, the later group and the specs win.
 
 - [x] 10.1 `packages/types/src/projects.ts` and `apps/api/src/projects/`: deleting a project takes `noteIds` in the body instead of `deleteNotes` (design.md Decision 5). Verify with curl on a project with 9 notes, 2 of them also in another project: without a body and with an empty list all 9 stay; with all 9 ids, 7 go and 2 stay; an unlisted note, a note outside the project, UX's note and a made-up id stay; `"n1"`, a null character and `deleteNotes` give 400 and delete nothing; the 403s and the 401 as in 2.2.
 - [x] 10.2 `apps/web/src/shared/api/api.ts` and the three api files: `afterSaves`, without `patchReplay.ts` and the `patch*` helpers, and without the tier and text patches; `useBatchedTier.ts` and `useNoteEditor.ts` hold their values (design.md Decision 7). Verify in the browser with a slow save: a tier changed on a project page shows on the page of another project opened at once; a note ticked into a project shows on that project's page opened before the save ends; the Projects page shows the new count; a tier and a text saved while the feed loads its next page stay.
@@ -145,6 +146,16 @@ Groups 5 to 8 describe what was built first. This group replaces parts of it, an
 - [x] 10.8 Run the gate, `pnpm check-types`, the API's tests and `openspec validate 155-feature-add-note-projects --strict`.
   - The browser checks ran in a headless Chromium with slowed-down requests, because animation frames are throttled in the hidden in-app browser pane.
   - Four API test files fail before they run any test, because jest can't resolve `src/…` and `generated/…`. No test or jest file changed here. The other tests pass.
+
+## 11. Queries and invalidation in place of cache patches
+
+- [x] 11.1 `apps/web/src/shared/api/api.ts`, `store.ts` and the five `*.api.ts` files: one API with tags, without `afterSaves`, `updateQueryData` and `onQueryStarted` (design.md Decision 7). Verify with `git grep` that none of the three is left, and in the browser that login, logout, the Dashboard and the Projects page work.
+- [x] 11.2 `features/feed`: a query per page (`FeedPage.tsx`, `FeedContainer.tsx`, `FeedSentinel.tsx`) and the counter's loaded notes (`useFeedScrollCounter.ts`). Verify in the browser with 25 notes or more: three note requests and three mark requests to the end; a deletion and a tick each request one page again and mark nothing; a tier change and an edit request nothing; the counter stays at N/N after a deletion at the end; a failed next page shows "Retry" and loads once; "Start over" shows the new order from the top; deleting every note shows "That's all for now".
+- [x] 11.3 The picker: `ProjectPicker.tsx`, `ProjectPickerList.tsx` and `NoteCard.tsx`, without `useNoteProjects.ts` (design.md Decision 6). Verify in the browser: the checkbox shows at once and the chip after the save; three quick ticks are all saved; a tick clicked twice ends unticked; a failure sets only its own checkbox back, with a toast; a created project is ticked.
+- [x] 11.4 The project page: `ProjectContent.tsx`, `ProjectContainer.tsx`, `ProjectHeader.tsx`, `NoteInput.tsx` and `DeleteNoteDialog.tsx` (design.md Decision 8). Verify in the browser: a retiered card keeps its place when another note is ticked, added or deleted; two new notes show on top, newest first, with "Just added"; unticking the page's project removes the card and shows the toast, and Undo puts it back in place; the count and the delete dialog's numbers follow; deleting the project makes no request for its notes; a note ticked into a project shows on that project's page opened before the save ends.
+- [x] 11.5 `CLAUDE.md`: the shared API, its tags and what must not be invalidated. Verify by reading it against the code.
+- [x] 11.6 Run the gate, `pnpm check-types` and `openspec validate 155-feature-add-note-projects --strict`.
+  - The browser checks ran against the local API in a headless Chromium at 1280×800 and 375×812, because the hidden in-app browser pane throttles animation frames. Not tried on a real phone. The dev server sends each mark request twice, because React's StrictMode runs effects twice; the production build sends one.
 
 ## Workflow follow-up
 

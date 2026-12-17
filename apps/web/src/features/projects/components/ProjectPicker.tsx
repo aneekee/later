@@ -16,9 +16,11 @@ import { useIsMobile } from '@/shared/hooks/use-mobile';
 import { ProjectPickerList } from './ProjectPickerList';
 
 interface Props {
+  noteId: string;
   noteText: string;
   tickedProjects: NoteProjectEntity[];
-  onToggle: (project: NoteProjectEntity, isTicked: boolean) => void;
+  // set on a project's page
+  pageProjectId?: string;
 }
 
 /**
@@ -26,9 +28,10 @@ interface Props {
  * side, or on a phone from the bottom and nearly as tall as the screen
  */
 export const ProjectPicker = ({
+  noteId,
   noteText,
   tickedProjects,
-  onToggle,
+  pageProjectId,
 }: Props) => {
   // here and not in the sheet: the hook returns false on its first render,
   // so on a phone the sheet would start to open at the right
@@ -63,8 +66,9 @@ export const ProjectPicker = ({
         </SheetHeader>
         {/* mounted only while open, so each opening starts with a new list and an empty search */}
         <ProjectPickerList
+          noteId={noteId}
           tickedProjects={tickedProjects}
-          onToggle={onToggle}
+          pageProjectId={pageProjectId}
         />
       </SheetContent>
     </Sheet>

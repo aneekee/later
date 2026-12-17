@@ -1,7 +1,7 @@
 import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { useState } from 'react';
 
-import type { ProjectEntity } from '@later/types';
+import type { NoteEntity, ProjectEntity } from '@later/types';
 
 import { Button } from '@/shared/components/ui/button';
 
@@ -11,17 +11,18 @@ import { ProjectRenameForm } from './ProjectRenameForm';
 
 interface Props {
   project: ProjectEntity;
-  // the notes in the project now, project.noteCount is the one from the last load
-  noteCount: number;
-  // those of them that are in no other project
-  onlyHereIds: string[];
+  items: NoteEntity[];
 }
 
-export const ProjectHeader = ({ project, noteCount, onlyHereIds }: Props) => {
+export const ProjectHeader = ({ project, items }: Props) => {
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   // only this header renames the project while its page is open
   const [name, setName] = useState(project.name);
+
+  const onlyHereIds = items
+    .filter((item) => item.projects.length === 1)
+    .map((item) => item.id);
 
   return (
     <div className="px-1 md:px-0">
@@ -66,7 +67,7 @@ export const ProjectHeader = ({ project, noteCount, onlyHereIds }: Props) => {
         )}
       </div>
       <p className="text-[13px] text-muted-foreground">
-        <span className="tabular-nums">{formatNoteCount(noteCount)}</span>
+        <span className="tabular-nums">{formatNoteCount(items.length)}</span>
         {' · by tier, S to D, then oldest first'}
       </p>
       {isDeleteOpen && (
@@ -74,7 +75,7 @@ export const ProjectHeader = ({ project, noteCount, onlyHereIds }: Props) => {
           projectId={project.id}
           name={name}
           onlyHereIds={onlyHereIds}
-          alsoElsewhereCount={noteCount - onlyHereIds.length}
+          alsoElsewhereCount={items.length - onlyHereIds.length}
           open={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
         />

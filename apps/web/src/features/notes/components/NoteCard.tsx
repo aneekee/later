@@ -13,12 +13,10 @@ import {
   CardFooter,
   CardHeader,
 } from '@/shared/components/ui/card';
-import { cn } from '@/shared/lib/utils';
 import { formatIsoDateTime } from '@/shared/utils/date.util';
 
 import { useBatchedTier } from '../hooks/useBatchedTier';
 import { useNoteEditor } from '../hooks/useNoteEditor';
-import { useNoteProjects } from '../hooks/useNoteProjects';
 import { DeleteNoteDialog } from './DeleteNoteDialog';
 import { NoteEditor } from './NoteEditor';
 import { TextWithLinks } from './TextWithLinks';
@@ -28,25 +26,22 @@ const NO_PROJECTS: NoteProjectEntity[] = [];
 
 interface Props {
   item: NoteEntity;
-  // set on a project's page: that project has no chip and the other chips are links,
-  // and a note taken out of it is dimmed. Without it (the feed) the chips are labels
-  pageProject?: NoteProjectEntity;
+  // set on a project's page: that project has no chip and the other chips are links.
+  // Without it (the feed) the chips are labels
+  pageProjectId?: string;
   isJustAdded?: boolean;
 }
 
-const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
+const NoteCardBase = ({ item, pageProjectId, isJustAdded }: Props) => {
   const { tier, change, cancel } = useBatchedTier(item);
   const { content, isEditing, toggle, silence, pencilRef, editorProps } =
     useNoteEditor(item);
-  const toggleProject = useNoteProjects(item.id);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   // an API released after the web app doesn't send them yet
   const projects =
     (item.projects as NoteProjectEntity[] | undefined) ?? NO_PROJECTS;
-  const chips = projects.filter(({ id }) => id !== pageProject?.id);
-  const isRemoved = !!pageProject && chips.length === projects.length;
-  const dimmedClassName = isRemoved ? 'opacity-50' : undefined;
+  const chips = projects.filter(({ id }) => id !== pageProjectId);
 
   const onBeforeDelete = () => {
     cancel();
@@ -55,7 +50,7 @@ const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
 
   return (
     <Card className="gap-2">
-      <CardHeader className={dimmedClassName}>
+      <CardHeader>
         <CardDescription className="flex min-w-0 items-center gap-1">
           <time dateTime={item.createdAt} className="shrink-0">
             {formatIsoDateTime(item.createdAt)}
@@ -67,7 +62,7 @@ const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className={dimmedClassName}>
+      <CardContent>
         {isEditing ? (
           <NoteEditor {...editorProps} />
         ) : (
@@ -77,23 +72,11 @@ const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
         )}
       </CardContent>
       {chips.length > 0 && (
-        <CardContent className={dimmedClassName}>
-          <ProjectChips projects={chips} isLink={!!pageProject} />
+        <CardContent>
+          <ProjectChips projects={chips} isLink={!!pageProjectId} />
         </CardContent>
       )}
-      {isRemoved && (
-        <CardContent className="flex items-center justify-between gap-2">
-          <span>Removed from this project</span>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => void toggleProject(pageProject, true)}
-          >
-            Undo
-          </Button>
-        </CardContent>
-      )}
-      <CardFooter className={cn('justify-between gap-4 py-1', dimmedClassName)}>
+      <CardFooter className="justify-between gap-4 py-1">
         <TierSlider tier={tier} onChange={change} />
         <div className="flex shrink-0 items-center gap-1">
           <Button
@@ -109,11 +92,10 @@ const NoteCardBase = ({ item, pageProject, isJustAdded }: Props) => {
             <PencilIcon />
           </Button>
           <ProjectPicker
+            noteId={item.id}
             noteText={content}
             tickedProjects={projects}
-            onToggle={(project, isTicked) =>
-              void toggleProject(project, isTicked)
-            }
+            pageProjectId={pageProjectId}
           />
           <Button
             variant="ghost"

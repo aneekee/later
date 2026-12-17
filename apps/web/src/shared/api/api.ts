@@ -1,10 +1,10 @@
 import {
+  createApi,
   fetchBaseQuery,
-  type BaseQueryApi,
   type BaseQueryFn,
   type FetchArgs,
   type FetchBaseQueryError,
-} from '@reduxjs/toolkit/query';
+} from '@reduxjs/toolkit/query/react';
 import { Mutex } from 'async-mutex';
 
 const baseQuery = fetchBaseQuery({
@@ -14,12 +14,11 @@ const baseQuery = fetchBaseQuery({
 
 const mutex = new Mutex();
 
-interface ExtraOptions {
-  // send the request only after the mutations that are running now
-  afterSaves?: boolean;
-}
-
-const send = async (args: string | FetchArgs, api: BaseQueryApi) => {
+const baseQueryWithCookies: BaseQueryFn<
+  string | FetchArgs,
+  unknown,
+  FetchBaseQueryError
+> = async (args, api) => {
   await mutex.waitForUnlock();
 
   let result = await baseQuery(args, api, {});
@@ -48,27 +47,14 @@ const send = async (args: string | FetchArgs, api: BaseQueryApi) => {
   return result;
 };
 
-const runningSaves = new Set<Promise<unknown>>();
-
 /**
- * A page that opens while a change is being saved would read the old data. Its queries
- * set extraOptions: { afterSaves: true } to wait for the running mutations of every api
+ * The one API of the app: tags work only within one createApi. Each feature adds its
+ * endpoints with injectEndpoints. Nothing is kept after its page closes,
+ * so each opening requests the data again
  */
-export const baseQueryWithCookies: BaseQueryFn<
-  string | FetchArgs,
-  unknown,
-  FetchBaseQueryError,
-  ExtraOptions | undefined
-> = async (args, api, extraOptions) => {
-  if (extraOptions?.afterSaves) {
-    await Promise.allSettled(runningSaves);
-  }
-
-  const request = send(args, api);
-  if (api.type === 'mutation') {
-    runningSaves.add(request);
-    void request.finally(() => runningSaves.delete(request));
-  }
-
-  return request;
-};
+export const api = createApi({
+  baseQuery: baseQueryWithCookies,
+  tagTypes: ['Auth', 'NotesTotals', 'Notes', 'ProjectNotes', 'Projects'],
+  endpoints: () => ({}),
+  keepUnusedDataFor: 0,
+});

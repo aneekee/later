@@ -330,15 +330,20 @@ A card on a project page SHALL have the feed card's tier slider, text editor, pr
 - **WHEN** the user confirms a note's deletion on a project page
 - **THEN** its card leaves the list and the header's count drops by 1
 
-### Requirement: Cards keep their place until the page loads again
+### Requirement: Cards keep their place while the page is open
 
-Changing a note on a project page SHALL NOT move its card or request the project's notes again. The new order SHALL show the next time the page loads.
+Changing a note on a project page SHALL NOT move its card or any other card, even when the project's notes are requested again. The new order SHALL show the next time the page is opened.
 
 #### Scenario: Tier changed
 
 - **WHEN** the user moves the last card from D to S
 - **THEN** the card stays last and shows tier S
-- **AND** after the page is loaded again, the note shows among the S notes
+- **AND** after the page is opened again, the note shows among the S notes
+
+#### Scenario: Tier changed, then another change
+
+- **WHEN** the user moves the last card from D to S, and then ticks a project on another card, adds a note or deletes one
+- **THEN** the project's notes are requested again and the retiered card is still last, with tier S
 
 ### Requirement: A note can be added on the project page
 
@@ -347,7 +352,7 @@ The project page's note input SHALL work as the feed's, with the placeholder "Ad
 #### Scenario: Adding a note
 
 - **WHEN** the user types a note in the input on the page of "React best practices" and presses Enter
-- **THEN** one request creates the note with that project
+- **THEN** one request creates the note with that project, and the project's notes are requested again
 - **AND** its card shows first, with tier D and the label "Just added", and the header's count grows by 1
 
 #### Scenario: Several notes
@@ -365,54 +370,39 @@ The project page's note input SHALL work as the feed's, with the placeholder "Ad
 - **WHEN** creating the note fails
 - **THEN** the input keeps the text, an error toast shows the server's message, or `"Note create failed"` when there is none, and no card is added
 
-### Requirement: A page opened right after a change shows it
+### Requirement: A page opened right after a project change shows it
 
-The Projects page, a project's page, the Feed page and the picker's list SHALL wait for the changes that are still being saved before they request their data, so they show the result of those changes.
+When a note's projects change, or a note is created or deleted, while the page that the user opens next is loading, that page SHALL load its data again once the change is saved. A tier or a text that is still being saved MAY show its old value until the page is opened again.
 
 #### Scenario: Ticked, then opened
 
 - **WHEN** the user ticks "Web performance" on a card of another project's page, and opens the page of "Web performance" before the change is saved
-- **THEN** that page shows the note
-
-#### Scenario: Tier changed, then opened
-
-- **WHEN** the user changes a note's tier on a project page and at once opens the page of another project that holds the note
-- **THEN** that page shows the new tier
+- **THEN** that page shows the note once the change is saved
 
 #### Scenario: Counts
 
 - **WHEN** the user unticks a project on a card and opens the Projects page before the change is saved
-- **THEN** that project's count no longer includes the note
+- **THEN** once it is saved, that project's count no longer includes the note
 
-### Requirement: A card taken out of the page's project stays, dimmed
+### Requirement: A card taken out of the page's project leaves the list
 
-When the user unticks the page's own project on a card, the card SHALL keep its place, dimmed, with the line "Removed from this project" and an Undo button. It SHALL be gone the next time the page loads. The header's count SHALL NOT include it.
+When the user unticks the page's own project on a card, the card SHALL leave the list once the change is saved, its picker SHALL close with it, and a toast SHALL show "Removed from this project" with an Undo button. The header's count SHALL drop by 1.
 
 #### Scenario: Unticking the page's project
 
 - **WHEN** the user unticks "React best practices" in a card's picker on that project's page
-- **THEN** the card stays in its place, dimmed, with "Removed from this project" and "Undo"
-- **AND** the header's count drops by 1
+- **THEN** the card and its picker go, and the toast "Removed from this project" with "Undo" shows
+- **AND** the header's count drops by 1, and the other cards keep their order
 
 #### Scenario: Undo
 
-- **WHEN** the user presses Undo
-- **THEN** the note is put back in the project, the card looks as before and the count grows by 1
+- **WHEN** the user presses Undo in the toast
+- **THEN** the note is put back in the project, its card shows in its old place with its saved tier and text, and the count grows by 1
 
 #### Scenario: Removing fails
 
 - **WHEN** the request that takes the note out of the project fails
-- **THEN** the card is no longer dimmed and an error toast shows
-
-#### Scenario: After loading again
-
-- **WHEN** the user unticks the page's project on a card, leaves the page and opens it again
-- **THEN** the note isn't in the list
-
-#### Scenario: Card actions
-
-- **WHEN** a card is dimmed
-- **THEN** its tier slider, editor, picker and delete button still work
+- **THEN** the card stays, the project is ticked again in the picker, and an error toast shows
 
 ### Requirement: A project is renamed in its page's header
 
@@ -491,11 +481,6 @@ Confirming SHALL delete the project, with its notes only when the checkbox shows
 
 - **WHEN** a note is put in the project from another device after the page loaded, and the user confirms with the checkbox on
 - **THEN** that note stays
-
-#### Scenario: A note that is still being taken out
-
-- **WHEN** the user unticks the page's project on a card, and confirms the deletion with the checkbox on before that change is saved
-- **THEN** the checkbox didn't count the note, and the note stays
 
 #### Scenario: Keeping the notes
 
@@ -665,17 +650,18 @@ Typing in the picker's search field SHALL show only the projects whose name cont
 
 ### Requirement: Ticking a project saves at once
 
-Ticking or unticking a project in the picker SHALL show on the card and in the picker immediately, and SHALL send the change right away. The picker SHALL stay open. While a change of a project is being saved, another click on that project SHALL do nothing. The other projects SHALL stay clickable.
+Ticking or unticking a project SHALL show in the picker immediately, and SHALL send the change right away. The card's chips SHALL follow once the change is saved. The picker SHALL stay open, except when the page's own project is unticked on its page. Every project SHALL stay clickable while changes are being saved.
 
 #### Scenario: Ticking
 
 - **WHEN** the user ticks "Home lab" on a card
-- **THEN** the checkbox and the chip show at once, one request puts the note in the project, and the picker stays open
+- **THEN** the checkbox shows at once, one request puts the note in the project, and the picker stays open
+- **AND** once the change is saved, the chip shows on the card
 
 #### Scenario: Unticking
 
 - **WHEN** the user unticks "Home lab"
-- **THEN** its chip goes at once and one request takes the note out of the project
+- **THEN** the checkbox clears at once, one request takes the note out of the project, and its chip goes once that is saved
 
 #### Scenario: Several projects
 
@@ -685,17 +671,16 @@ Ticking or unticking a project in the picker SHALL show on the card and in the p
 #### Scenario: Quick change of mind
 
 - **WHEN** the user ticks a project and clicks it again before the request has responded
-- **THEN** the project stays ticked and no second request is sent
-- **AND** once the request has responded, a click unticks it
+- **THEN** the checkbox is clear, and a second request takes the note out again
 
 ### Requirement: A failed project change reverts
 
-When putting a note in a project or taking it out fails, that project's checkbox and chip SHALL go back to the last saved state (a chip that comes back MAY show last), and an error toast SHALL show the server's message, or `"Couldn't change the note's projects"` when there is none. Other projects' changes SHALL stay.
+When putting a note in a project or taking it out fails, that project's checkbox SHALL go back to its state before the click, the card's chips SHALL stay as they were, and an error toast SHALL show the server's message, or `"Couldn't change the note's projects"` when there is none. Other projects' changes SHALL stay.
 
 #### Scenario: Project deleted in another tab
 
 - **WHEN** the user ticks a project that was deleted in another tab
-- **THEN** the checkbox and the chip go away, and an error toast shows `"You don't have access to this project"`
+- **THEN** the checkbox clears, no chip shows, and an error toast shows `"You don't have access to this project"`
 
 #### Scenario: Network failure
 

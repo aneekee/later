@@ -2,13 +2,15 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 interface Props {
   scrollRef: RefObject<HTMLElement | null>;
+  // the notes of the loaded pages, the deleted ones too: they keep their place in the count
+  loadedCount: number;
 }
 
 /**
  * Estimates the Scrolled notes from the scroll position: the share of the
- * cards wrapper above the bottom of the scroll area, times the rendered cards.
+ * cards wrapper above the bottom of the scroll area, times the loaded notes.
  */
-export const useFeedScrollCounter = ({ scrollRef }: Props) => {
+export const useFeedScrollCounter = ({ scrollRef, loadedCount }: Props) => {
   const [cards, setCards] = useState<HTMLElement | null>(null);
   const [scrolled, setScrolled] = useState(0);
   const scrolledRef = useRef(scrolled);
@@ -28,7 +30,7 @@ export const useFeedScrollCounter = ({ scrollRef }: Props) => {
         rect.height > 0
           ? Math.min(Math.max((areaBottom - rect.top) / rect.height, 0), 1)
           : 0;
-      const next = Math.round(cards.children.length * ratio);
+      const next = Math.round(loadedCount * ratio);
 
       if (next !== scrolledRef.current) {
         scrolledRef.current = next;
@@ -60,7 +62,7 @@ export const useFeedScrollCounter = ({ scrollRef }: Props) => {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [scrollRef, cards]);
+  }, [scrollRef, cards, loadedCount]);
 
   return { scrolled, cardsRef: setCards };
 };
