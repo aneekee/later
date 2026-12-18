@@ -1,17 +1,6 @@
-import type { GetNotesSuccessResponse } from '@later/types';
+import { FEED_PAGE_SIZE } from '../const/feed.constants';
 
-/**
- * Removes a deleted note from the loaded pages, mutates the cache draft
- */
-export const removeFeedItem = (
-  pages: GetNotesSuccessResponse[],
-  noteId: string,
-) => {
-  pages.forEach((page) => {
-    if (!page.data) {
-      return;
-    }
-
-    page.data.items = page.data.items.filter((item) => item.id !== noteId);
-  });
-};
+export const splitIntoPages = (ids: string[]) =>
+  Array.from({ length: Math.ceil(ids.length / FEED_PAGE_SIZE) }, (_, i) =>
+    ids.slice(i * FEED_PAGE_SIZE, (i + 1) * FEED_PAGE_SIZE),
+  );

@@ -1,4 +1,3 @@
-import { createApi } from '@reduxjs/toolkit/query/react';
 import type {
   LoginRequestBody,
   LoginSuccessResponse,
@@ -7,17 +6,9 @@ import type {
   RegisterSuccessResponseData,
 } from '@later/types';
 
-import { baseQueryWithCookies } from '../../../shared/api/api';
+import { api } from '../../../shared/api/api';
 
-export const authApi = createApi({
-  reducerPath: 'authApi',
-  baseQuery: baseQueryWithCookies,
-  tagTypes: ['Auth'],
-  endpoints: () => ({}),
-  keepUnusedDataFor: 0,
-});
-
-export const authApiEndpoints = authApi.injectEndpoints({
+export const authApiEndpoints = api.injectEndpoints({
   endpoints: (builder) => ({
     me: builder.query<MeSuccessResponse, void>({
       query: () => ({

@@ -12,6 +12,11 @@ export const NOTE_SELECT = {
   createdAt: true,
   tier: true,
   textNote: { select: { content: true } },
+  projects: {
+    select: { project: { select: { id: true, name: true } } },
+    // in the order the note was added to them
+    orderBy: [{ createdAt: 'asc' }, { projectId: 'asc' }],
+  },
 } satisfies Prisma.NoteSelect;
 
 export function mapToNoteEntity(note: DbNote): NoteEntity {
@@ -20,5 +25,9 @@ export function mapToNoteEntity(note: DbNote): NoteEntity {
     content: note.textNote?.content ?? '',
     createdAt: note.createdAt.toISOString(),
     tier: note.tier,
+    projects: note.projects.map(({ project }) => ({
+      id: project.id,
+      name: project.name,
+    })),
   };
 }

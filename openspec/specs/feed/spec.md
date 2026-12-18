@@ -130,12 +130,12 @@ Confirming a note's deletion SHALL cancel its pending tier change and ignore the
 
 ### Requirement: A tier change never refetches the feed
 
-Saving a tier SHALL NOT refetch or invalidate the feed. The saved tier SHALL be written into the already loaded feed, so a card that renders the note again shows the saved tier.
+Saving a tier SHALL NOT refetch or invalidate the feed. The card SHALL keep showing the saved tier for the rest of the visit.
 
 #### Scenario: Note shown again
 
-- **WHEN** the user saves tier A on a note and its card renders again in the same visit
-- **THEN** that card shows tier A
+- **WHEN** the user sets tier A on a note and it is saved while the next notes are loading
+- **THEN** the card still shows tier A after they arrive
 - **AND** no order or note request was made because of the tier change
 
 ### Requirement: The feed header shows a scroll counter
@@ -180,7 +180,7 @@ A progress bar SHALL fill the "Feed" title row's space between the title and the
 
 ### Requirement: The scrolled count follows the scroll position
 
-The scrolled count SHALL be the number of loaded cards times the share of their total height that lies above the bottom of the feed's scroll area, rounded to the nearest whole number. With cards of equal height, a card counts once its upper half is above that bottom. It SHALL be computed in real time as the user scrolls in either direction, and when cards are added, removed or change height. Loaded cards below the scroll area SHALL NOT count.
+The scrolled count SHALL be the number of loaded notes times the share of the cards' total height that lies above the bottom of the feed's scroll area, rounded to the nearest whole number. A note deleted during the visit SHALL still count as loaded, so it keeps its place in the count. It SHALL be computed in real time as the user scrolls in either direction, and when cards are added, removed or change height. Loaded cards below the scroll area SHALL NOT count.
 
 #### Scenario: First page
 
@@ -276,7 +276,7 @@ The counter, its bar included, SHALL be hidden while the first feed page loads, 
 
 ### Requirement: The counter never requests the feed
 
-Counting scrolled notes, creating a note, editing a note and deleting a note SHALL NOT by themselves request, refetch or invalidate the feed. Notes SHALL be requested only because the end of the cards is on screen or the user pressed a retry button.
+Counting scrolled notes, creating a note, changing a note's tier and editing a note SHALL NOT by themselves request the order or notes. Deleting a note and changing its projects SHALL NOT request the order, and SHALL request again only the part of the list that the note loaded with, up to 10 notes.
 
 #### Scenario: Creating a note in a short feed
 
@@ -289,6 +289,17 @@ Counting scrolled notes, creating a note, editing a note and deleting a note SHA
 - **WHEN** the counter shows `12/300` and the user saves a new text for a note
 - **THEN** the counter's total is still 300
 - **AND** no order or note request is made because of the edit
+
+#### Scenario: Changing a note's projects
+
+- **WHEN** the counter shows `12/300` and the user ticks a project on a note, or creates one from its card
+- **THEN** the counter still shows `12/300`
+- **AND** no order request is made because of the change, and one note request for each saved change at most
+
+#### Scenario: Deleting a note
+
+- **WHEN** 100 notes are loaded and the user deletes one of them
+- **THEN** one request deletes the note and one request loads the rest of its 10 again
 
 #### Scenario: Scrolling
 
@@ -415,9 +426,15 @@ The Feed page SHALL request the order once when it opens and keep it until the u
 - **WHEN** a user with no notes creates one on the Feed page
 - **THEN** the empty state stays until the page is reloaded or opened again
 
+#### Scenario: Project ticked during a visit
+
+- **WHEN** the user ticks or unticks a project on a note's card
+- **THEN** the card shows the change once it's saved and keeps its place in the current visit
+- **AND** the change doesn't affect where the next list ranks the note
+
 ### Requirement: Notes load 10 at a time while the end is visible
 
-The Feed page SHALL load the next 10 listed notes, or as many as remain, whenever the end of the loaded cards is on screen. It SHALL send one such request at a time, load each part of the list once, and stop at the end of the list.
+The Feed page SHALL load the next 10 listed notes, or as many as remain, whenever the end of the loaded cards is on screen. It SHALL send one such request at a time, load each part of the list once, and stop at the end of the list. The only exception is a deleted note or a saved project change, which loads that note's part again.
 
 #### Scenario: Request storm
 
@@ -466,12 +483,17 @@ When the order or notes fail to load, the Feed page SHALL show an error with a r
 
 ### Requirement: Loaded notes are marked after they arrive
 
-The Feed page SHALL send one mark request for the notes of each successful, non-empty load, after they arrive. If marking fails, it SHALL show no error and SHALL NOT send those marks again, apart from the one repeat after a session refresh that every request gets.
+The Feed page SHALL send one mark request for each part of the list, with its ids, after its notes arrive for the first time. Loading a part again after a deleted note or a project change SHALL send none. If marking fails, it SHALL show no error and SHALL NOT send those marks again, apart from the one repeat after a session refresh that every request gets.
 
 #### Scenario: Page arrives
 
 - **WHEN** 10 notes arrive
 - **THEN** one `POST /api/v1/feed/notes/seen` is sent with those 10 ids
+
+#### Scenario: Part loaded again
+
+- **WHEN** the user deletes a loaded note, and the rest of its 10 notes load again
+- **THEN** no mark request is sent
 
 #### Scenario: Page response is lost
 
@@ -485,7 +507,7 @@ The Feed page SHALL send one mark request for the notes of each successful, non-
 
 ### Requirement: The end of the feed offers to start over
 
-After the last listed note, a feed with cards SHALL show "That's all for now" and a "Start over" button. Pressing it SHALL request a new order at once, show the loading state, and then show the new list from the top.
+After the last listed note, the feed SHALL show "That's all for now" and a "Start over" button. Pressing it SHALL request a new order at once, show the loading state, and then show the new list from the top.
 
 #### Scenario: Start over
 
@@ -497,6 +519,11 @@ After the last listed note, a feed with cards SHALL show "That's all for now" an
 
 - **WHEN** a user with 3 notes opens the feed
 - **THEN** the button shows below the third card
+
+#### Scenario: Every note deleted
+
+- **WHEN** a user with 3 notes deletes all of them on the Feed page
+- **THEN** "That's all for now" and "Start over" show, and pressing it shows the empty state
 
 #### Scenario: Empty feed
 
@@ -510,7 +537,7 @@ After the last listed note, a feed with cards SHALL show "That's all for now" an
 
 ### Requirement: The counter's total is the size of the list
 
-The counter's total SHALL be the number of ids in the visit's order. Creating a note SHALL NOT change it. Deleting a note on the Feed page SHALL lower it by 1. The scrolled count SHALL then follow from the scroll position over the remaining cards.
+The counter's total SHALL be the number of ids in the visit's order. Creating or deleting a note SHALL NOT change it. The next visit's order SHALL give the new total.
 
 #### Scenario: Creating a note
 
@@ -520,17 +547,27 @@ The counter's total SHALL be the number of ids in the visit's order. Creating a 
 #### Scenario: Deleting a note scrolled out of view
 
 - **WHEN** the counter shows `12/300` over cards of equal height, a note's card is completely above the visible part of the feed, and that note is deleted, with the cards on screen staying where they are
-- **THEN** the counter shows `11/299`, and the bar is filled to 11/299 of its length
+- **THEN** the counter still shows `12/300`
 
 #### Scenario: Deleting a note on screen
 
 - **WHEN** the counter shows `12/300` over cards of equal height, more cards are loaded below the scroll area, and the user deletes a note whose card is on screen, so the cards below it move up into its place
-- **THEN** the counter shows `12/299`
+- **THEN** the total is still 300 and the scrolled count changes by at most 1
 
 #### Scenario: Deleting a note that never counted
 
 - **WHEN** the counter shows `12/300` over cards of equal height and the user deletes a loaded note whose card is below the bottom of the scroll area
-- **THEN** the counter shows `12/299`
+- **THEN** the total is still 300 and the scrolled count changes by at most 1
+
+#### Scenario: The next visit's total
+
+- **WHEN** the counter shows `12/300`, the user deletes a note and opens the feed again
+- **THEN** the counter's total is 299
+
+#### Scenario: Deleting a note at the end
+
+- **WHEN** a user with 25 notes is at the end of the feed with `25/25` and deletes a note
+- **THEN** the counter still shows `25/25` with a full bar
 
 #### Scenario: Every note scrolled
 
@@ -539,17 +576,17 @@ The counter's total SHALL be the number of ids in the visit's order. Creating a 
 
 ### Requirement: The feed card has an edit button
 
-Each feed card SHALL show, in its footer next to the delete button, a pencil button labeled "Edit note", on every screen width. It SHALL be the only way to open the card's editor: clicking, double-clicking or tapping the text SHALL NOT open it.
+Each feed card SHALL show, in its footer before the project picker and delete buttons, a pencil button labeled "Edit note", on every screen width. It SHALL be the only way to open the card's editor: clicking, double-clicking or tapping the text SHALL NOT open it.
 
 #### Scenario: Phone
 
 - **WHEN** the feed is open on a 375 px wide screen
-- **THEN** every card's footer shows the pencil button next to the delete button
+- **THEN** every card's footer shows the pencil, "Projects" and delete buttons, in that order
 
 #### Scenario: Desktop
 
 - **WHEN** the feed is open on a 1280 px wide screen
-- **THEN** every card's footer shows the pencil button next to the delete button
+- **THEN** every card's footer shows the pencil, "Projects" and delete buttons, in that order
 
 #### Scenario: Double-clicking the text
 
@@ -762,12 +799,59 @@ Confirming a note's deletion SHALL ignore the result of a save of its text that 
 - **WHEN** the user saves an edit and confirms the note's deletion before the save responds, and the save then fails
 - **THEN** no edit error toast is shown
 
-### Requirement: A saved edit is written into the loaded feed
+### Requirement: A saved edit stays on its card
 
-The saved text SHALL be written into the already loaded feed, so a card that renders the note again in the same visit shows the saved text. Writing it SHALL NOT change the card's tier.
+The card SHALL keep showing the saved text for the rest of the visit. Saving a text SHALL NOT change the card's tier.
 
 #### Scenario: Note shown again
 
-- **WHEN** the user saves a new text on a note and its card renders again in the same visit
-- **THEN** that card shows the new text
+- **WHEN** the user saves a new text on a note and it is saved while the next notes are loading
+- **THEN** the card still shows the new text after they arrive
 - **AND** no order or note request was made because of the edit
+
+### Requirement: Feed chips are plain labels
+
+On the Feed page, a card's project chips SHALL NOT be links or buttons, so that a tap on one doesn't end the visit. Only the "+N" button that shows more chips on a phone SHALL react.
+
+#### Scenario: Tapping a chip
+
+- **WHEN** the user clicks or taps a project chip on a feed card
+- **THEN** nothing happens, and the Feed page stays open with its visit
+
+#### Scenario: Assistive technology
+
+- **WHEN** a screen reader reaches a chip on a feed card
+- **THEN** it reads the project's name as text, not as a link or a button
+
+### Requirement: Notes in projects stay in the feed
+
+The feed SHALL list notes that are in projects like any other note, whatever number of projects they are in.
+
+#### Scenario: Note in a project
+
+- **WHEN** a user puts one of their 25 notes in a project and requests the order
+- **THEN** `data.ids` still holds all 25 ids
+
+### Requirement: The feed's note input never adds a project
+
+A note created from the Feed page's input SHALL be in no project.
+
+#### Scenario: Creating a note in the feed
+
+- **WHEN** a user with projects creates a note on the Feed page
+- **THEN** the request carries no `projectId`, and the note is in no project
+
+### Requirement: A saved project change shows on the note's card
+
+After a project change of a note is saved, the Feed page SHALL request again only the part of the list that the note loaded with, up to 10 notes, whatever number of notes is loaded. The note's card SHALL then show its current chips. The request SHALL NOT change the order, any card's tier or text, or any note's last-seen time.
+
+#### Scenario: Ticking in a long feed
+
+- **WHEN** 100 notes are loaded and the user ticks a project on the 35th note
+- **THEN** one request puts the note in the project and one request loads notes 31 to 40 again
+- **AND** that card shows the project's chip, every card keeps its place, and no mark request is sent
+
+#### Scenario: Together with a tier change and an edit
+
+- **WHEN** the user changes a note's tier, saves an edit of its text and ticks a project before the first of them is saved
+- **THEN** once all three are saved, the card shows the new tier, the new text and the chip

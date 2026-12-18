@@ -12,6 +12,7 @@ import { PerformanceInterceptor } from './shared/interceptors/performance.interc
 import { StatsModule } from './stats/stats.module';
 import { FeedModule } from './feed/feed.module';
 import { NotesModule } from './notes/notes.module';
+import { ProjectsModule } from './projects/projects.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { NotesModule } from './notes/notes.module';
     StatsModule,
     FeedModule,
     NotesModule,
+    ProjectsModule,
   ],
   controllers: [AppController],
   providers: [

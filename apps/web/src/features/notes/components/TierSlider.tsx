@@ -6,15 +6,15 @@ import type { NoteTier } from '@later/types';
 import { Slider } from '@/shared/components/ui/slider';
 import { cn } from '@/shared/lib/utils';
 
-import { FEED_TIERS, FEED_TIER_STYLES } from '../const/feed.constants';
+import { NOTE_TIERS, NOTE_TIER_STYLES } from '../const/notes.constants';
 
 interface Props {
   tier: NoteTier;
   onChange: (tier: NoteTier) => void;
 }
 
-// slider positions are indexes into FEED_TIERS
-const LAST_POSITION = FEED_TIERS.length - 1;
+// slider positions are indexes into NOTE_TIERS
+const LAST_POSITION = NOTE_TIERS.length - 1;
 
 // Radix keeps the 24 px thumb in bounds, so stop i is centered here;
 // the dot and label overlays use the same formula
@@ -26,7 +26,7 @@ const stopLeft = (position: number) =>
  * While dragging, the thumb follows a local value; the tier is reported only
  * on release (or on each key press), the caller batches the saves.
  */
-export const FeedTierSlider = ({ tier, onChange }: Props) => {
+export const TierSlider = ({ tier, onChange }: Props) => {
   // the drag in progress, valid only while `tier` is still the one it started from,
   // so a revert or a cache update from outside wins
   const [drag, setDrag] = useState<{ from: NoteTier; position: number }>();
@@ -34,9 +34,9 @@ export const FeedTierSlider = ({ tier, onChange }: Props) => {
   // a tier this app doesn't know (e.g. from an API without tiers) shows as the lowest
   // instead of breaking the card
   const position =
-    drag?.from === tier ? drag.position : Math.max(FEED_TIERS.indexOf(tier), 0);
-  const shownTier = FEED_TIERS[position];
-  const style = FEED_TIER_STYLES[shownTier];
+    drag?.from === tier ? drag.position : Math.max(NOTE_TIERS.indexOf(tier), 0);
+  const shownTier = NOTE_TIERS[position];
+  const style = NOTE_TIER_STYLES[shownTier];
 
   return (
     <div
@@ -62,7 +62,7 @@ export const FeedTierSlider = ({ tier, onChange }: Props) => {
         // Radix commits on release and on each key press, only when the value changed
         onValueCommit={([value]) => {
           setDrag(undefined);
-          onChange(FEED_TIERS[value]);
+          onChange(NOTE_TIERS[value]);
         }}
         // tall enough to cover the labels, so a tap on a label picks its tier
         className={cn(
@@ -85,7 +85,7 @@ export const FeedTierSlider = ({ tier, onChange }: Props) => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-2 h-6"
       >
-        {FEED_TIERS.map((t, i) =>
+        {NOTE_TIERS.map((t, i) =>
           i === position ? null : (
             <span
               key={t}
@@ -103,7 +103,7 @@ export const FeedTierSlider = ({ tier, onChange }: Props) => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-1 h-3.5"
       >
-        {FEED_TIERS.map((t, i) => (
+        {NOTE_TIERS.map((t, i) => (
           <span
             key={t}
             className={cn(

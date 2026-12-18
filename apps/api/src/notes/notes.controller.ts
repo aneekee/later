@@ -13,9 +13,11 @@ import {
 import type { Request } from 'express';
 
 import {
+  AddNoteToProjectSuccessResponse,
   CreateNoteSuccessResponse,
   DeleteNoteSuccessResponse,
   GetNotesSuccessResponse,
+  RemoveNoteFromProjectSuccessResponse,
   SetNoteTierSuccessResponse,
   UpdateNoteSuccessResponse,
 } from '@later/types';
@@ -60,6 +62,7 @@ export class NotesController {
     const note = await this.notesService.createNote({
       userId,
       content: dto.content,
+      projectId: dto.projectId,
     });
 
     return {
@@ -122,6 +125,44 @@ export class NotesController {
 
     return {
       message: 'Delete note successful',
+    };
+  }
+
+  @Put(':noteId/projects/:projectId')
+  async addNoteToProject(
+    @Req() req: Request,
+    @Param('noteId') noteId: string,
+    @Param('projectId') projectId: string,
+  ): Promise<AddNoteToProjectSuccessResponse> {
+    const userId = req['user']?.id as string;
+
+    await this.notesService.addNoteToProject({
+      userId,
+      noteId,
+      projectId,
+    });
+
+    return {
+      message: 'Add note to project successful',
+    };
+  }
+
+  @Delete(':noteId/projects/:projectId')
+  async removeNoteFromProject(
+    @Req() req: Request,
+    @Param('noteId') noteId: string,
+    @Param('projectId') projectId: string,
+  ): Promise<RemoveNoteFromProjectSuccessResponse> {
+    const userId = req['user']?.id as string;
+
+    await this.notesService.removeNoteFromProject({
+      userId,
+      noteId,
+      projectId,
+    });
+
+    return {
+      message: 'Remove note from project successful',
     };
   }
 }

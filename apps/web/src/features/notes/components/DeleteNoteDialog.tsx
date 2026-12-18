@@ -1,6 +1,5 @@
 import type { NoteEntity } from '@later/types';
 
-import { useDeleteNoteMutation } from '@/features/notes/api/notes.api';
 import { Button } from '@/shared/components/ui/button';
 import {
   Dialog,
@@ -13,6 +12,8 @@ import {
 import { Spinner } from '@/shared/components/ui/spinner';
 import { useDisplayErrorToast } from '@/shared/hooks/useDisplayErrorToast';
 
+import { useDeleteNoteMutation } from '../api/notes.api';
+
 interface Props {
   item: NoteEntity;
   open: boolean;
@@ -20,7 +21,7 @@ interface Props {
   onBeforeDelete: () => void;
 }
 
-export const DeleteFeedNoteDialog = ({
+export const DeleteNoteDialog = ({
   item,
   open,
   onOpenChange,
@@ -37,11 +38,11 @@ export const DeleteFeedNoteDialog = ({
     onOpenChange(isOpen);
   };
 
-  // on success the note leaves the feed cache, the card unmounts with this dialog
   const onDelete = async () => {
     onBeforeDelete();
     try {
       await deleteNote({ noteId: item.id }).unwrap();
+      onOpenChange(false);
     } catch (e) {
       console.error('Delete note error:', e);
       displayErrorToast(e, 'Note delete failed');

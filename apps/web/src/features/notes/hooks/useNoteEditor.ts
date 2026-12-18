@@ -15,18 +15,14 @@ import type { NoteEditorProps } from '../types/notes.types';
  * An unchanged draft closes it without a request.
  * silence() ignores the result of an in-flight save, e.g. before the note
  * is deleted; the next save shows its errors again.
- * content is the text to show: the saved text until the cache catches up.
+ * content is the text to show. It's read from the note only once: after that only
+ * this card changes it.
  */
 export const useNoteEditor = (note: Pick<NoteEntity, 'id' | 'content'>) => {
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  // the cache patch reaches the card a frame after the editor closes
-  // (RTK batches it to the next animation frame); until then, show the saved text
-  const [saved, setSaved] = useState<{ text: string; base: string } | null>(
-    null,
-  );
-  const content = note.content === saved?.base ? saved.text : note.content;
+  const [content, setContent] = useState(note.content);
 
   const pencilRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -95,10 +91,7 @@ export const useNoteEditor = (note: Pick<NoteEntity, 'id' | 'content'>) => {
         noteId: note.id,
         body: { content: draft },
       }).unwrap();
-      setSaved({
-        text: response.data?.content ?? draft,
-        base: note.content,
-      });
+      setContent(response.data?.content ?? draft);
       // during a slow save the user may type elsewhere or scroll away:
       // keep their focus, and never scroll back to this card
       if (isMountedRef.current) {
@@ -129,7 +122,6 @@ export const useNoteEditor = (note: Pick<NoteEntity, 'id' | 'content'>) => {
     draft,
     content,
     note.id,
-    note.content,
     updateNote,
     displayErrorToast,
     close,

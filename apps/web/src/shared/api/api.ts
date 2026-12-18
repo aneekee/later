@@ -1,9 +1,10 @@
 import {
+  createApi,
   fetchBaseQuery,
   type BaseQueryFn,
   type FetchArgs,
   type FetchBaseQueryError,
-} from '@reduxjs/toolkit/query';
+} from '@reduxjs/toolkit/query/react';
 import { Mutex } from 'async-mutex';
 
 const baseQuery = fetchBaseQuery({
@@ -13,14 +14,14 @@ const baseQuery = fetchBaseQuery({
 
 const mutex = new Mutex();
 
-export const baseQueryWithCookies: BaseQueryFn<
+const baseQueryWithCookies: BaseQueryFn<
   string | FetchArgs,
   unknown,
   FetchBaseQueryError
-> = async (args, api, extraOptions) => {
+> = async (args, api) => {
   await mutex.waitForUnlock();
 
-  let result = await baseQuery(args, api, extraOptions);
+  let result = await baseQuery(args, api, {});
   if (result.error?.status === 401 || result.error?.status === 403) {
     if (!mutex.isLocked()) {
       const release = await mutex.acquire();
@@ -28,20 +29,32 @@ export const baseQueryWithCookies: BaseQueryFn<
         const refreshResult = await baseQuery(
           { url: 'v1/auth/refresh', method: 'POST' },
           api,
-          extraOptions,
+          {},
         );
 
         if (refreshResult.data) {
-          result = await baseQuery(args, api, extraOptions);
+          result = await baseQuery(args, api, {});
         }
       } finally {
         release();
       }
     } else {
       await mutex.waitForUnlock();
-      result = await baseQuery(args, api, extraOptions);
+      result = await baseQuery(args, api, {});
     }
   }
 
   return result;
 };
+
+/**
+ * The one API of the app: tags work only within one createApi. Each feature adds its
+ * endpoints with injectEndpoints. Nothing is kept after its page closes,
+ * so each opening requests the data again
+ */
+export const api = createApi({
+  baseQuery: baseQueryWithCookies,
+  tagTypes: ['Auth', 'NotesTotals', 'Notes', 'ProjectNotes', 'Projects'],
+  endpoints: () => ({}),
+  keepUnusedDataFor: 0,
+});

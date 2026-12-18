@@ -15,7 +15,8 @@ model User {
   isVerified Boolean  @default(false) @map("is_verified")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  notes Note[]
+  notes    Note[]
+  projects Project[]
 
   @@map("users")
 }
@@ -44,8 +45,9 @@ model Note {
   seenAt    DateTime? @map("seen_at") @db.Timestamptz(3)
   tier      NoteTier  @default(D)
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   textNote TextNote?
+  projects NoteProject[]
 
   @@index([seenAt, createdAt])
   @@index([userId, seenAt])
@@ -60,6 +62,32 @@ model TextNote {
   note Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
 
   @@map("text_notes")
+}
+
+model Project {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notes NoteProject[]
+
+  // unique per user on lower(name): projects_user_id_lower_name_key, written by hand in the migration
+  @@map("projects")
+}
+
+model NoteProject {
+  noteId    String   @map("note_id")
+  projectId String   @map("project_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  note    Note    @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, projectId])
+  @@index([projectId])
+  @@map("note_projects")
 }
 
 model PerformanceEvent {
