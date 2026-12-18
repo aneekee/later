@@ -180,7 +180,7 @@ Each feed card SHALL show, in its footer before the project picker and delete bu
 
 ### Requirement: The scrolled count follows the scroll position
 
-The scrolled count SHALL be the number of loaded notes times the share of the cards' total height that lies above the bottom of the feed's scroll area, rounded to the nearest whole number. A note deleted during the visit SHALL still count as loaded, so it keeps its place in the count. With cards of equal height, a card counts once its upper half is above that bottom. It SHALL be computed in real time as the user scrolls in either direction, and when cards are added, removed or change height. Loaded cards below the scroll area SHALL NOT count.
+The scrolled count SHALL be the number of loaded notes times the share of the cards' total height that lies above the bottom of the feed's scroll area, rounded to the nearest whole number. A note deleted during the visit SHALL still count as loaded, so it keeps its place in the count. It SHALL be computed in real time as the user scrolls in either direction, and when cards are added, removed or change height. Loaded cards below the scroll area SHALL NOT count.
 
 #### Scenario: First page
 
