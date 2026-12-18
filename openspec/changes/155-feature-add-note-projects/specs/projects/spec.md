@@ -147,55 +147,55 @@ A user SHALL NOT have two projects whose names differ only in case. Creating or 
 
 ### Requirement: The owner can delete a project
 
-`DELETE /api/v1/projects/:projectId` SHALL delete the project and respond 200 with message `"Delete project successful"`. Without `noteIds` in the body it SHALL delete no note, and the project's notes SHALL only stop being in it.
+`DELETE /api/v1/projects/:projectId` SHALL delete the project and respond 200 with message `"Delete project successful"`. Without `deleteNotes=true` it SHALL delete no note, and the project's notes SHALL only stop being in it.
 
 #### Scenario: Deleting only the project
 
-- **WHEN** the owner of a project with 9 notes calls `DELETE /api/v1/projects/p1` without a body or with `{ "noteIds": [] }`
+- **WHEN** the owner of a project with 9 notes calls `DELETE /api/v1/projects/p1` or `DELETE /api/v1/projects/p1?deleteNotes=false`
 - **THEN** the response status is 200 and the message is `"Delete project successful"`
 - **AND** the project no longer exists and all 9 notes still do
 - **AND** the notes' tiers and last-seen times are the same as before
 
 ### Requirement: Deleting a project can delete its notes
 
-With `{ "noteIds": [...] }`, deleting a project SHALL also delete the listed notes that are in this project and in no other at that moment. Every other note SHALL stay, whether it is listed or not. The project and the notes SHALL be deleted together or not at all.
+With `deleteNotes=true`, deleting a project SHALL also delete the notes that are in no other project at that moment, also one that the web app hadn't loaded yet. Notes that are also in another project SHALL stay. The project and the notes SHALL be deleted together or not at all.
 
 #### Scenario: Some notes are in another project
 
-- **WHEN** a project holds 9 notes, 2 of them are also in another project, and the owner deletes it with the ids of all 9
+- **WHEN** a project holds 9 notes, 2 of them are also in another project, and the owner calls `DELETE /api/v1/projects/p1?deleteNotes=true`
 - **THEN** the project and 7 notes are deleted
 - **AND** the other 2 notes stay, in their other project
 
 #### Scenario: A note changed since the page loaded
 
-- **WHEN** a note is added to a second project in another tab after the project page loaded, and the owner then deletes the first project with that note's id in the list
+- **WHEN** a note is added to a second project in another tab after the project page loaded, and the owner then deletes the first project with `deleteNotes=true`
 - **THEN** that note stays
 
-#### Scenario: A note that isn't listed
+#### Scenario: A note added since the page loaded
 
-- **WHEN** a note is put in the project after the list of ids was made, and the owner deletes the project with that list
-- **THEN** that note stays, in no project
+- **WHEN** a note is put in the project from another device after the project page loaded, and the owner then deletes the project with `deleteNotes=true`
+- **THEN** that note is deleted too, unless it is also in another project
 
 #### Scenario: Notes outside the project
 
-- **WHEN** the owner deletes a project with the ids of notes that aren't in it: their own ones, another user's or made-up ones
-- **THEN** the response status is 200, the project is deleted and those notes stay
+- **WHEN** the owner deletes a project with `deleteNotes=true`
+- **THEN** their notes that weren't in it, in other projects or in none, stay
 
-### Requirement: The notes to delete are validated
+### Requirement: The deleteNotes flag is validated
 
-`noteIds` SHALL be a list of texts without null characters, and deleting a project SHALL accept no other body field. Anything else SHALL get 400 and delete nothing.
+Deleting a project SHALL accept only `true` or `false` as `deleteNotes`, and no other query field. Anything else SHALL get 400 and delete nothing.
 
-#### Scenario: Not a list
+#### Scenario: Unknown value
 
-- **WHEN** the owner calls `DELETE /api/v1/projects/p1` with `{ "noteIds": "n1" }`
+- **WHEN** the owner calls `DELETE /api/v1/projects/p1?deleteNotes=yes`
 - **THEN** the response status is 400
-- **AND** the response message contains `"noteIds must be an array"`
+- **AND** the response message contains `"deleteNotes must be a boolean value"`
 - **AND** the project still exists
 
 #### Scenario: Unknown field
 
-- **WHEN** the owner calls `DELETE /api/v1/projects/p1` with `{ "deleteNotes": true }`
-- **THEN** the response status is 400 and the message contains `"property deleteNotes should not exist"`
+- **WHEN** the owner calls `DELETE /api/v1/projects/p1?force=true`
+- **THEN** the response status is 400 and the message contains `"property force should not exist"`
 
 ### Requirement: Only the owner can use a project
 
@@ -475,12 +475,7 @@ Confirming SHALL delete the project, with its notes only when the checkbox shows
 #### Scenario: With its notes
 
 - **WHEN** the user confirms with the checkbox on
-- **THEN** the request holds the ids of the notes the checkbox counted, those notes and the project are deleted, and the Projects page opens without the project
-
-#### Scenario: A note added from another device
-
-- **WHEN** a note is put in the project from another device after the page loaded, and the user confirms with the checkbox on
-- **THEN** that note stays
+- **THEN** one request with `deleteNotes=true` deletes the project and its notes that aren't in another project, and the Projects page opens without the project
 
 #### Scenario: Keeping the notes
 

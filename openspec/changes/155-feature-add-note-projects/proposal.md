@@ -16,7 +16,7 @@ Notes on one topic are captured months apart and come back one at a time in the 
   - a retiered card stays where it is;
   - a card taken out of the project leaves the list, and a toast offers Undo, which puts it back in its place;
   - a note added from the page's input goes on top, marked "Just added".
-- **Rename and delete on the project page.** The header renames the project in place. Deleting asks first, with a checkbox, on by default, that also deletes the notes that aren't in another project. Only the notes the dialog counted are deleted.
+- **Rename and delete on the project page.** The header renames the project in place. Deleting asks first, with a checkbox, on by default, that also deletes the notes that aren't in another project.
 - **Access.** A project that doesn't exist and another user's project get the same 403, "You don't have access to this project".
 
 ### Out of scope

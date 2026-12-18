@@ -1,17 +1,17 @@
 import {
   CreateProjectRequestBody,
-  DeleteProjectRequestBody,
+  DeleteProjectQueryParams,
   UpdateProjectRequestBody,
 } from '@later/types';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
-  IsArray,
+  IsBoolean,
   IsNotEmpty,
+  IsOptional,
   IsString,
   MaxLength,
   NotContains,
-  ValidateIf,
 } from 'class-validator';
 
 import { NULL_CHARACTER } from 'src/notes/notes.constants';
@@ -42,20 +42,16 @@ export class UpdateProjectDto
   extends CreateProjectDto
   implements UpdateProjectRequestBody {}
 
-export class DeleteProjectDto implements DeleteProjectRequestBody {
+export class DeleteProjectDto implements DeleteProjectQueryParams {
   @ApiPropertyOptional({
-    type: [String],
-    example: ['id1', 'id2'],
     description:
-      'The notes to delete with the project. Those in another project or not in this one stay. None when missing',
+      'Also delete the notes that are in no other project. False when missing',
   })
-  // not IsOptional, which lets null through
-  @ValidateIf((_, value) => value !== undefined)
-  @IsArray()
-  @IsString({ each: true })
-  @NotContains(NULL_CHARACTER, {
-    each: true,
-    message: 'noteIds must not contain null characters',
-  })
-  noteIds?: string[];
+  // query values are text, other values stay as they are and fail IsBoolean
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'true' ? true : value === 'false' ? false : value,
+  )
+  @IsOptional()
+  @IsBoolean()
+  deleteNotes?: boolean;
 }

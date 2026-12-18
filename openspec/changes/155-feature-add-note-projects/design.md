@@ -65,7 +65,7 @@ Rejected: a `citext` column with `@@unique([userId, name])`, which needs an exte
 | `GET v1/projects` | 200, `{ items: ProjectEntity[] }`, newest first |
 | `POST v1/projects` `{ name }` | 201, `ProjectEntity` |
 | `PATCH v1/projects/:projectId` `{ name }` | 200, `ProjectEntity` |
-| `DELETE v1/projects/:projectId` `{ noteIds? }` | 200, no data |
+| `DELETE v1/projects/:projectId?deleteNotes=true` | 200, no data |
 | `GET v1/projects/:projectId/notes` | 200, `{ project: ProjectEntity, items: NoteEntity[] }` |
 | `PUT v1/notes/:noteId/projects/:projectId` | 200, no data |
 | `DELETE v1/notes/:noteId/projects/:projectId` | 200, no data |
@@ -86,15 +86,15 @@ Rejected: `GET v1/notes?projectId=` (that route takes 1 to 50 ids and keeps thei
 
 Rejected: `POST v1/projects/:projectId/notes`, a second create path that would have to repeat the tier and seen rules; and creating the note first and adding it with a second request, which can leave a note outside the project.
 
-### 5. Deleting a project deletes only the notes the user confirmed
+### 5. Deleting a project can delete its notes, and the server picks them
 
-The body holds `noteIds`, the ids of the notes the dialog counted. One `$transaction` first deletes the notes where `id` is in that list, `userId` matches and `projects: { some: { projectId }, every: { projectId } }`, then the project. Cascades remove the memberships. A missing list counts as empty, so a caller that forgets it loses nothing.
+With `?deleteNotes=true`, one `$transaction` first deletes the notes where `userId` matches and `projects: { some: { projectId }, every: { projectId } }`, then the project. Cascades remove the memberships. Without the flag only the project goes, so a caller that forgets it loses nothing. When the dialog counts no such note, it shows no checkbox and doesn't send `true`.
 
-The list only narrows the server's own check: a note in another project stays even when it is listed. A note the dialog never counted, e.g. one added from another device, stays in no project. The dialog takes the ids from the loaded notes. A saved tick or untick is in them after the refetch; one that is still being saved is not (see Risks).
+The server picks the notes at that moment. A note added from another device since the page loaded is deleted too, although the dialog didn't count it (see Risks).
 
 This is a third bulk exception to `checkNoteAccess`. It filters by `user_id` and by membership in a project that was just checked, and `CLAUDE.md` lists it.
 
-Rejected: a `deleteNotes` flag with which the server picks the notes at that moment (built first). It could permanently delete notes the dialog never counted.
+Rejected: sending the ids of the notes the dialog counted (built after the first review, then dropped). It only covers a page that is out of date, and it needs a body on a DELETE, because a project has no limit on its notes and a long list doesn't fit in a URL.
 
 ### 6. A tick shows in the picker at once and is saved right away
 
@@ -258,12 +258,13 @@ CREATE UNIQUE INDEX "projects_user_id_lower_name_key" ON "projects" ("user_id", 
 
 ## Types (`@later/types`)
 
-- **`projects.ts` (new):** `ProjectEntity { id, name, createdAt, noteCount }`, `GetProjectsSuccessResponse`, `CreateProjectRequestBody`, `CreateProjectSuccessResponse`, `UpdateProjectRequestBody`, `UpdateProjectSuccessResponse`, `DeleteProjectRequestBody { noteIds?: string[] }`, `DeleteProjectSuccessResponse`, `GetProjectNotesSuccessResponse` (`{ project, items }`).
+- **`projects.ts` (new):** `ProjectEntity { id, name, createdAt, noteCount }`, `GetProjectsSuccessResponse`, `CreateProjectRequestBody`, `CreateProjectSuccessResponse`, `UpdateProjectRequestBody`, `UpdateProjectSuccessResponse`, `DeleteProjectQueryParams { deleteNotes?: boolean }`, `DeleteProjectSuccessResponse`, `GetProjectNotesSuccessResponse` (`{ project, items }`).
 - **`notes.ts`:** `NoteProjectEntity { id, name }`, `NoteEntity.projects: NoteProjectEntity[]`, `CreateNoteRequestBody.projectId?: string`, `AddNoteToProjectSuccessResponse`, `RemoveNoteFromProjectSuccessResponse`.
 
 ## Risks / Trade-offs
 
-- [Deleting a project with its notes can't be undone] → The dialog states N, only notes in no other project go, and unticking the checkbox keeps every note. N is what the page shows, and the app sends exactly those ids. The server may delete fewer, never more.
+- [Deleting a project with its notes can't be undone] → The dialog states N, only notes in no other project go, and unticking the checkbox keeps every note. N is what the page shows; the server picks the notes when it deletes them.
+- [A note is added to the project from another device after the page loaded, and the project is deleted with its notes] → That note is deleted too, although the dialog didn't count it. Accepted by the owner.
 - [The user unticks a note and confirms deleting the project with its notes before the untick is saved] → That note is deleted too. It takes several clicks during one slow save. Accepted by the owner.
 - [The user changes a tier or a text and opens another page that holds the note before it is saved] → That page may show the old value until it is opened again. The change is saved. Accepted by the owner.
 - [The refetch after a deletion or a project change fails] → The card shows its old state until the page is opened again. The change is saved, and deleting the note again shows the API's 403 message. Accepted.

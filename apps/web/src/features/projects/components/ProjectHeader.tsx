@@ -20,9 +20,9 @@ export const ProjectHeader = ({ project, items }: Props) => {
   // only this header renames the project while its page is open
   const [name, setName] = useState(project.name);
 
-  const onlyHereIds = items
-    .filter((item) => item.projects.length === 1)
-    .map((item) => item.id);
+  const onlyHereCount = items.filter(
+    (item) => item.projects.length === 1,
+  ).length;
 
   return (
     <div className="px-1 md:px-0">
@@ -74,8 +74,8 @@ export const ProjectHeader = ({ project, items }: Props) => {
         <DeleteProjectDialog
           projectId={project.id}
           name={name}
-          onlyHereIds={onlyHereIds}
-          alsoElsewhereCount={items.length - onlyHereIds.length}
+          onlyHereCount={onlyHereCount}
+          alsoElsewhereCount={items.length - onlyHereCount}
           open={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
         />

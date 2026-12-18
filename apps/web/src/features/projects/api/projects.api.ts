@@ -66,10 +66,10 @@ export const projectsApiEndpoints = api.injectEndpoints({
       DeleteProjectSuccessResponse,
       DeleteProjectParams
     >({
-      query: ({ projectId, body }) => ({
+      query: ({ projectId, deleteNotes }) => ({
         url: `v1/projects/${projectId}`,
         method: 'DELETE',
-        body,
+        params: { deleteNotes },
       }),
       invalidatesTags: ['Projects'],
     }),

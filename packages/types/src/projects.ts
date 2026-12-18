@@ -32,8 +32,8 @@ export interface UpdateProjectSuccessResponse extends BaseSuccessResponse<Projec
 
 // delete project
 
-export interface DeleteProjectRequestBody {
-  noteIds?: string[];
+export interface DeleteProjectQueryParams {
+  deleteNotes?: boolean;
 }
 
 export interface DeleteProjectSuccessResponse extends BaseSuccessResponse {}

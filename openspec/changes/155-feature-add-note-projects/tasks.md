@@ -15,6 +15,7 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 | 9. Final checks | 8 |
 | 10. Simplify after the review | 9 |
 | 11. Queries and invalidation | 10 |
+| 12. The deleteNotes flag | 11 |
 
 **Setup**
 
@@ -134,7 +135,7 @@ Run the groups in order, one commit each. Group 4 is the only one that can run i
 
 ## 10. Simplify after the review of PR 190
 
-Groups 5 to 8 describe what was built first. This group replaces parts of it, and group 11 replaces parts of this one. Where they differ, the later group and the specs win.
+Groups 5 to 8 describe what was built first. This group replaces parts of it, and groups 11 and 12 replace parts of this one. Where they differ, the later group and the specs win.
 
 - [x] 10.1 `packages/types/src/projects.ts` and `apps/api/src/projects/`: deleting a project takes `noteIds` in the body instead of `deleteNotes` (design.md Decision 5). Verify with curl on a project with 9 notes, 2 of them also in another project: without a body and with an empty list all 9 stay; with all 9 ids, 7 go and 2 stay; an unlisted note, a note outside the project, UX's note and a made-up id stay; `"n1"`, a null character and `deleteNotes` give 400 and delete nothing; the 403s and the 401 as in 2.2.
 - [x] 10.2 `apps/web/src/shared/api/api.ts` and the three api files: `afterSaves`, without `patchReplay.ts` and the `patch*` helpers, and without the tier and text patches; `useBatchedTier.ts` and `useNoteEditor.ts` hold their values (design.md Decision 7). Verify in the browser with a slow save: a tier changed on a project page shows on the page of another project opened at once; a note ticked into a project shows on that project's page opened before the save ends; the Projects page shows the new count; a tier and a text saved while the feed loads its next page stay.
@@ -156,6 +157,11 @@ Groups 5 to 8 describe what was built first. This group replaces parts of it, an
 - [x] 11.5 `CLAUDE.md`: the shared API, its tags and what must not be invalidated. Verify by reading it against the code.
 - [x] 11.6 Run the gate, `pnpm check-types` and `openspec validate 155-feature-add-note-projects --strict`.
   - The browser checks ran against the local API in a headless Chromium at 1280×800 and 375×812, because the hidden in-app browser pane throttles animation frames. Not tried on a real phone. The dev server sends each mark request twice, because React's StrictMode runs effects twice; the production build sends one.
+
+## 12. Back to the deleteNotes flag
+
+- [x] 12.1 `packages/types/src/projects.ts`, `apps/api/src/projects/`, `apps/web/src/features/projects/` (`projects.api.ts`, `projects.types.ts`, `DeleteProjectDialog.tsx`, `ProjectHeader.tsx`) and `CLAUDE.md`: deleting a project takes `?deleteNotes=true` instead of `noteIds` in the body (design.md Decision 5). Verify against the API: without the flag and with `false` all the notes stay; with `true`, 7 of 9 go and the 2 in another project stay, and so do the notes outside the project; `deleteNotes=yes` and `force=true` give 400 and delete nothing; another user's project gives 403. Verify in the browser: the checkbox on sends `true`, off sends `false`, and the dialog's texts are as before.
+- [x] 12.2 Run the gate and `openspec validate 155-feature-add-note-projects --strict`.
 
 ## Workflow follow-up
 

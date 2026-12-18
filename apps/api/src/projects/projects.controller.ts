@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
@@ -83,14 +84,14 @@ export class ProjectsController {
   async deleteProject(
     @Req() req: Request,
     @Param('projectId') projectId: string,
-    @Body() dto: DeleteProjectDto,
+    @Query() dto: DeleteProjectDto,
   ): Promise<DeleteProjectSuccessResponse> {
     const userId = req['user']?.id as string;
 
     await this.projectsService.deleteProject({
       userId,
       projectId,
-      noteIds: dto.noteIds ?? [],
+      deleteNotes: dto.deleteNotes ?? false,
     });
 
     return {

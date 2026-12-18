@@ -20,7 +20,7 @@ interface Props {
   projectId: string;
   name: string;
   // the project's notes that are in no other project, and the rest of them
-  onlyHereIds: string[];
+  onlyHereCount: number;
   alsoElsewhereCount: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -29,7 +29,7 @@ interface Props {
 export const DeleteProjectDialog = ({
   projectId,
   name,
-  onlyHereIds,
+  onlyHereCount,
   alsoElsewhereCount,
   open,
   onOpenChange,
@@ -39,8 +39,6 @@ export const DeleteProjectDialog = ({
   const navigate = useNavigate();
   const { displayErrorToast } = useDisplayErrorToast();
   const [deleteProject, { isLoading }] = useDeleteProjectMutation();
-
-  const onlyHereCount = onlyHereIds.length;
 
   // can't be dismissed while the request is pending
   const handleOpenChange = (isOpen: boolean) => {
@@ -54,8 +52,8 @@ export const DeleteProjectDialog = ({
     try {
       await deleteProject({
         projectId,
-        // exactly the counted notes: one added meanwhile, e.g. on another device, stays
-        body: { noteIds: isDeletingNotes ? onlyHereIds : [] },
+        // without the checkbox there are no notes to delete
+        deleteNotes: onlyHereCount > 0 && isDeletingNotes,
       }).unwrap();
       // replaced, so Back doesn't open the deleted project
       void navigate('/projects', { replace: true });
