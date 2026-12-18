@@ -7,8 +7,8 @@ import { LoadError } from '@/shared/components/LoadError';
 import { Spinner } from '@/shared/components/ui/spinner';
 
 import { useFeedOrderQuery } from '../api/feed.api';
-import { FEED_PAGE_SIZE } from '../const/feed.constants';
 import { useFeedScrollCounter } from '../hooks/useFeedScrollCounter';
+import { splitIntoPages } from '../utils/feed.utils';
 import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
 import { FeedLoadMoreError } from './FeedLoadMoreError';
@@ -16,11 +16,6 @@ import { FeedPage } from './FeedPage';
 import { FeedScrollCounter } from './FeedScrollCounter';
 import { FeedSentinel } from './FeedSentinel';
 import { FeedSkeleton } from './FeedSkeleton';
-
-const splitIntoPages = (ids: string[]) =>
-  Array.from({ length: Math.ceil(ids.length / FEED_PAGE_SIZE) }, (_, i) =>
-    ids.slice(i * FEED_PAGE_SIZE, (i + 1) * FEED_PAGE_SIZE),
-  );
 
 export const FeedContainer = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
