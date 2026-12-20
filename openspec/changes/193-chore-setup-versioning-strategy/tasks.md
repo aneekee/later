@@ -4,15 +4,15 @@ This change is docs-only: it touches no code, schema or specs. It writes the ver
 
 ## 1. Release guide
 
-- [ ] 1.1 Rewrite `README.md`. Delete all of the Turborepo starter text. Write, in this order:
+- [x] 1.1 Rewrite `README.md`. Delete all of the Turborepo starter text. Write, in this order:
   - a `# Later` title and a description of at most two sentences, taken from `CLAUDE.md`'s "What this is" (a feed-like notes app: notes, tiers, the feed, projects, the dashboard; a pnpm + Turborepo monorepo of `apps/api`, `apps/web` and `packages/types`);
   - one line that points to `CLAUDE.md` for commands, architecture and conventions, and to `docs/sdd-workflow.md` for the change loop;
   - a `## Branching and releases` section that states D1 to D6 as short rules, with no rejected options and no rationale beyond half a sentence each: trunk-based branching, where each merge to `main` deploys (D1); one squash-merged PR per change, titled with its branch name, because a direct push to `main` doesn't appear in the release notes (D2); SemVer tags on `main`, with the meaning of major, minor and patch and the "largest bump since the previous tag" rule (D3); `v1.0.0` as the first tag (D4); the GitHub UI steps for a release (Releases → Draft a new release → new tag `vX.Y.Z` on `main` → Generate release notes → edit → Publish) (D5); tags as the only version, with `package.json` versions not bumped (D6).
 
   Verify that the file has no Turborepo boilerplate left (no `create-turbo`, `my-turborepo`, `Next.js` or Remote Caching text), that every one of D1 to D6 appears in the section, that it names no `develop` branch and that the whole file fits on one screen (about 40 lines)
 
-- [ ] 1.2 In `CLAUDE.md`, under Workflow conventions, add one bullet right after the branch-naming bullet: releases are SemVer tags on `main`, made by hand in the GitHub UI with generated notes, per the README's "Branching and releases" section. Verify that it is one bullet and that it doesn't restate the README's rules
-- [ ] 1.3 Gate: run `pnpm exec prettier --check README.md CLAUDE.md` (run `pnpm exec prettier --write` on the two files if the check fails), then `pnpm --filter api exec prisma generate`, `pnpm build`, `pnpm lint` and `openspec validate 193-chore-setup-versioning-strategy --strict`. All pass (docs only, so no build output should change). Commit `193: add the versioning strategy to README`
+- [x] 1.2 In `CLAUDE.md`, under Workflow conventions, add one bullet right after the branch-naming bullet: releases are SemVer tags on `main`, made by hand in the GitHub UI with generated notes, per the README's "Branching and releases" section. Verify that it is one bullet and that it doesn't restate the README's rules
+- [x] 1.3 Gate: run `pnpm exec prettier --check README.md CLAUDE.md` (run `pnpm exec prettier --write` on the two files if the check fails), then `pnpm --filter api exec prisma generate`, `pnpm build`, `pnpm lint` and `openspec validate 193-chore-setup-versioning-strategy --strict`. All pass (docs only, so no build output should change). Commit `193: add the versioning strategy to README`
 
 ## Workflow follow-up
 
