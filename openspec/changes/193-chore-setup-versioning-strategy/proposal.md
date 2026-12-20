@@ -4,12 +4,13 @@
 
 Issue #193. Main has 106 commits, no tags and no releases, so there's no way to see what shipped between two points of the app's history. Each merge to main already deploys the app (Vercel for `apps/web`, Railway for `apps/api`), and each PR already lands as one squash commit titled with its branch name. What's missing is a written versioning strategy: when to tag, how to number a tag, and how to get one line per merged PR between two tags.
 
-This change writes that strategy down in `README.md`, replacing the Turborepo boilerplate there. No observable behavior changes, so it sets `skip_specs: true` and has a proposal and tasks only, per the runbook. The decisions agreed while exploring are recorded below, under Decisions, with the options that were rejected.
+This change writes that strategy down in `docs/branching-and-releases.md`, next to `docs/sdd-workflow.md`, and replaces the Turborepo boilerplate in `README.md` with a short description that points to it. No observable behavior changes, so it sets `skip_specs: true` and has a proposal and tasks only, per the runbook. The decisions agreed while exploring are recorded below, under Decisions, with the options that were rejected.
 
 ## What Changes
 
-- **`README.md` is rewritten.** The Turborepo starter text is deleted. In its place go a two-line description of Later, a pointer to `CLAUDE.md` for commands and architecture, and a short "Branching and releases" guide that states the decisions below.
-- **`CLAUDE.md`** gets one line under Workflow conventions that points to the README's guide, so sessions follow it.
+- **`README.md` is rewritten.** The Turborepo starter text is deleted. In its place go a one-line description of Later and a pointer to `CLAUDE.md` for commands and architecture, `docs/sdd-workflow.md` for the change loop and the new guide.
+- **`docs/branching-and-releases.md`** is a new, short guide that states the decisions below.
+- **`CLAUDE.md`** gets one line under Workflow conventions that points to the guide, so sessions follow it.
 
 ### Decisions
 
@@ -51,6 +52,6 @@ This change writes that strategy down in `README.md`, replacing the Turborepo bo
 ## Impact
 
 - **apps/api, apps/web, @later/types, prisma/schema.prisma:** no change.
-- **Docs:** `README.md` (rewritten) and `CLAUDE.md` (one line under Workflow conventions).
+- **Docs:** `README.md` (rewritten), `docs/branching-and-releases.md` (new) and `CLAUDE.md` (one line under Workflow conventions).
 - **GitHub:** no setting changes. After the merge the owner publishes the `v1.0.0` release in the UI.
 - **Prod:** nothing to run. The merge deploys as usual and changes nothing at runtime.
