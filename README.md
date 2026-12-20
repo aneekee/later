@@ -2,4 +2,6 @@
 
 Later is an app for managing fleeting notes.
 
-See [`CLAUDE.md`](CLAUDE.md) for commands, architecture and conventions, [`docs/sdd-workflow.md`](docs/sdd-workflow.md) for the change loop, and [`docs/branching-and-releases.md`](docs/branching-and-releases.md) for branching, versioning and releases.
+- [`CLAUDE.md`](CLAUDE.md): commands, architecture and conventions.
+- [`docs/sdd-workflow.md`](docs/sdd-workflow.md): the change loop.
+- [`docs/branching-and-releases.md`](docs/branching-and-releases.md): branching, versioning and releases.
