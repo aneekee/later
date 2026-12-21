@@ -71,6 +71,7 @@ CI (`.github/workflows/ci.yaml`) runs `prisma generate`, `turbo build` and `turb
 ## Workflow conventions
 
 - Branches are named `<issue#>-<type>-<slug>` (e.g. `150-feature-add-deleting-notes-from-feed`), and PRs are squash-merged with that name.
+- Releases are SemVer tags on `main`, made by hand in the GitHub UI with generated notes. Follow `docs/branching-and-releases.md`.
 - **Spec-driven development with OpenSpec** (`openspec/`). The `openspec` CLI 1.15.x must be first on PATH; the machine-wide profile is core + `continue` + `verify`, with delivery `both`.
   - `openspec/specs/<capability>/spec.md` is the agreed current behavior. The capabilities are `auth`, `notes`, `projects`, `feed` and `dashboard`, and each one gets its spec from the first change that touches it. Read the relevant spec, if there is one, before you change behavior.
   - Each piece of work is one change, `openspec/changes/<branch-name>/`, holding `ask.md` (the raw ask), `proposal.md`, delta `specs/`, `design.md` and `tasks.md`.
