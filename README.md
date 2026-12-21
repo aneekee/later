@@ -41,4 +41,4 @@ pnpm --filter api exec prisma generate
 pnpm dev    # api on http://localhost:3000 (Swagger at /api/docs), web on http://localhost:5175
 ```
 
-New users can't log in until they're verified. After you register in the app, verify your user by hand
+New users can't log in until they're verified. After you register in the app, verify your user by hand via DBeaver.
