@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 RUN corepack enable pnpm
@@ -9,7 +9,7 @@ COPY . .
 # Prune repo to only api dependencies
 RUN pnpm dlx turbo prune api --docker
 
-FROM node:20-alpine AS installer
+FROM node:24-alpine AS installer
 WORKDIR /app
 
 RUN corepack enable pnpm
@@ -25,7 +25,7 @@ RUN pnpm exec prisma generate --schema=apps/api/prisma/schema.prisma
 
 RUN pnpm turbo run build --filter=api
 
-FROM node:20-alpine
+FROM node:24-alpine
 WORKDIR /app
 
 RUN corepack enable pnpm

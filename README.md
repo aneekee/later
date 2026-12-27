@@ -8,7 +8,7 @@ Later is an app for managing fleeting notes.
 
 ## Getting started
 
-You need Node 20.19 or later, pnpm 9 and Docker.
+You need Node 24.11 or later, pnpm 9 and Docker.
 
 ```sh
 pnpm install
