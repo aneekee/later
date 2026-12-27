@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 "Later" is a feed-like notes app. Users create, edit, tier and delete notes, and work through their stalest notes in a feed. They gather notes on one topic into projects. A dashboard shows the total number of notes. The domain terms are defined in `CONTEXT.md`.
 
-It's a pnpm + Turborepo monorepo (Node >= 20.19, pnpm 9):
+It's a pnpm + Turborepo monorepo (Node >= 24.11, pnpm 9):
 
 - `apps/api`: NestJS 11 API. Postgres goes through Prisma 7 (`@prisma/adapter-pg`).
 - `apps/web`: React 19 + Vite SPA, using Redux Toolkit / RTK Query, react-router 7, shadcn/ui (Tailwind 4), react-hook-form + zod. Deployed to Vercel.
