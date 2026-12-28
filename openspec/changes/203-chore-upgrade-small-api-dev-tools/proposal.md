@@ -24,7 +24,13 @@ Dev dependencies of `apps/api`:
 - [`globals` 17](https://github.com/sindresorhus/globals/releases/tag/v17.0.0) moves `audioWorklet` out of `browser`, which the API doesn't use. Between the two versions `jest` stays the same, and `node` loses `AsyncDisposableStack`, `DisposableStack` and `SuppressedError` and gains `QuotaExceededError` and `Temporal`. The API uses none of them.
 - `@types/supertest` 7 adds types for `supertest.cookies` and makes two `expect` overloads generic. The calls in our e2e test fit both versions.
 
+### What stays in the lockfile
+
+`ts-loader` 9.6.2 is still in `pnpm-lock.yaml` and gets installed, now only as an optional peer of `@nestjs/cli`. pnpm keeps an optional peer that the lockfile already resolves, as it does for `webpack`. Most of the lockfile diff is those entries becoming `optional: true`.
+
 ### Out of scope
+
+- Clearing the Nest CLI's optional webpack peers out of the lockfile. That means resolving the CLI again, which could move unrelated packages.
 
 - ESLint 10 (#201) and `@fontsource-variable/geist` (#205), which have their own issues and branches.
 - `globals` in `apps/web`, which is already on 17.
@@ -44,5 +50,5 @@ Dev dependencies of `apps/api`:
 - **apps/api:** `package.json`. Nothing under `src/` or `test/` changes.
 - **apps/web, @later/types:** no change.
 - **prisma/schema.prisma:** no change and no migration.
-- **Root:** `pnpm-lock.yaml`, only these three packages and what only they bring in.
+- **Root:** `pnpm-lock.yaml`, only these three packages, and `optional: true` on what `ts-loader` brought in.
 - **Prod:** nothing to run by hand.
