@@ -19,7 +19,7 @@ We use neither. The Zod resolver changed a little between the two versions: it r
 
 ### Peer warnings
 
-`pnpm install` prints one warning for this package before and after the upgrade, about a different peer:
+When `pnpm install` has to update the lockfile, it prints one peer warning for this package, before and after the upgrade, but about a different peer:
 
 - **Before:** `ajv-formats@^2.1.1: found 3.0.1`. It goes away, because 7 accepts `ajv-formats` 3.
 - **After:** `effect@^4.0.0: found 3.20.0`. `effect` is an optional peer that only the Effect resolver imports. pnpm fills it with the copy that `@prisma/config` brings for the API. It doesn't matter for us, and forcing Effect 4 would mean a dependency nobody uses.
