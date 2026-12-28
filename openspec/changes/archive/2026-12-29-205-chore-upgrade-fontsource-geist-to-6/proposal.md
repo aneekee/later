@@ -15,8 +15,7 @@ No behavior that the specs describe changes, so it sets `skip_specs: true` and h
 
 - **D1. Upgrade now instead of waiting for a few patch versions.** The issue allows waiting, and the owner asked for the upgrade now.
 - **D2. Compare the text by measuring it, not only by eye.** Version 6 builds the font files from source, so glyphs or spacing may differ slightly. The old and new production builds are compared by text positions and widths, by glyph metrics and pixel by pixel.
-
-- **D3. Accept the new look of symbols.** The owner accepted it after seeing both versions side by side.
+- **D3. Accept the new look of symbols.** The owner accepted the differences listed below.
   - _Rejected: staying on 5.3.1._ The symbols now match the text around them, and no line wraps differently on the compared pages.
 
 ### What looks different
