@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 It's a pnpm + Turborepo monorepo (Node >= 24.11, pnpm 9):
 
-- `apps/api`: NestJS 11 API. Postgres goes through Prisma 7 (`@prisma/adapter-pg`).
+- `apps/api`: NestJS 12 API, still CommonJS. Postgres goes through Prisma 7 (`@prisma/adapter-pg`).
 - `apps/web`: React 19 + Vite SPA, using Redux Toolkit / RTK Query, react-router 7, shadcn/ui (Tailwind 4), react-hook-form + zod. Deployed to Vercel.
 - `packages/types` (`@later/types`): request/response types shared by both apps. Its `exports` points at `src/index.ts`, so consumers read the source directly.
 
@@ -38,6 +38,8 @@ pnpm test:e2e
 ```
 
 The API needs `DATABASE_URL`, `FRONTEND_URL`, `PORT`, `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` in `apps/api/.env`. The web app needs `VITE_BASE_URL` in `apps/web/.env`. Swagger is served at `/api/docs`.
+
+The `@nestjs/*` packages are ESM-only, so Jest needs `--experimental-vm-modules`. The `test*` scripts pass it; a bare `jest` (e.g. from an IDE) needs `NODE_OPTIONS=--experimental-vm-modules`.
 
 CI (`.github/workflows/ci.yaml`) runs `prisma generate`, `turbo build` and `turbo lint`. Tests don't run in CI.
 
