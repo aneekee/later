@@ -1,0 +1,28 @@
+# Build context of apps/api/Dockerfile.prod, which copies the whole repo.
+# Docker doesn't read .gitignore, so untracked local files are listed here too.
+
+.git
+
+# Dependencies and build output: the image makes its own
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+apps/api/generated
+
+# Secrets and local data
+**/.env*
+**/*.pem
+apps/api/dumps
+**/logs
+**/*.log
+data
+**/.DS_Store
+
+# Not needed by the build
+.agents
+.claude
+.github
+brainstorm
+docs
+openspec
