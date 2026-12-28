@@ -26,6 +26,8 @@ Everything here is in the text of notes and project names. The app's own labels,
 - **Vietnamese** text is about 0.5% narrower, and some Polish text is about 0.03 px wider, because the characters are split between the font files differently, which changes the kerning.
 - **The hyphens U+2010 and U+2011 (non-breaking)** now come from the system font and are slightly shorter. Version 6 leaves them out of its `unicode-range`; 5.3.1 drew them as Geist's plain hyphen. A few special-width spaces change slightly for the same reason.
 
+The comparison ran only in headless Chromium on macOS. Characters that come from the system font look different on other systems.
+
 ### Out of scope
 
 - Any other dependency. #201, #202 and #203 have their own changes.
