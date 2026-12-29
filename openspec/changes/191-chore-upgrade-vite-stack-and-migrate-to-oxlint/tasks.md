@@ -4,9 +4,9 @@ No specs change. Each group is one commit. Run them in order, because all three 
 
 ## 1. Vite 8.4.6
 
-- [ ] 1.1 Move `vite` to `^8.4.6` in `apps/web/package.json` and update `pnpm-lock.yaml` with changes from this upgrade only; verify that `pnpm --filter web list vite` shows 8.4.6
-- [ ] 1.2 Start the web app with `pnpm --filter web run dev`; verify in the browser that the sign-in page loads with no console errors, and that an edit to a component shows up without a full reload (revert the edit)
-- [ ] 1.3 Gate: `pnpm --filter api exec prisma generate`, `pnpm build` and `pnpm lint` pass
+- [x] 1.1 Move `vite` to `^8.4.6` in `apps/web/package.json` and update `pnpm-lock.yaml` with changes from this upgrade only; verify that `pnpm --filter web list vite` shows 8.4.6
+- [x] 1.2 Start the web app with `pnpm --filter web run dev`; verify in the browser that the sign-in page loads with no console errors, and that an edit to a component shows up without a full reload (revert the edit)
+- [x] 1.3 Gate: `pnpm --filter api exec prisma generate`, `pnpm build` and `pnpm lint` pass
 
 ## 2. API: oxlint
 
