@@ -10,16 +10,18 @@ No specs change. Each group is one commit. Run them in order, because all three 
 
 ## 2. API: oxlint
 
-- [ ] 2.1 Outside the repo, save the ESLint baseline of both apps: the resolved config (`eslint --print-config` for `apps/api/src/main.ts`, and for `apps/web/src/App.tsx`, `src/shared/components/ui/sidebar.tsx` and one `*.api.ts` file) and the findings as JSON. Expected: 60 files and no findings in the API, 89 files and 14 warnings in the web app
-- [ ] 2.2 Add `oxlint` `^1.100.0` and `oxlint-tsgolint` `^7.1.2000` to `apps/api/package.json` and install; verify that `oxlint --version` runs in `apps/api`
-- [ ] 2.3 Generate `apps/api/.oxlintrc.json` with `@oxlint/migrate` 1.100.0, using `--type-aware`, `--with-nursery`, `--js-plugins=false` and `--details`. Then edit it by hand: only the rules that ESLint has on (D2), no `options.typeAware` (D4), and `no-unnecessary-condition` as an error (D6). Verify with `oxlint --print-config` against the 2.1 baseline: the only rules missing are the two API rules in D3 and `prettier/prettier`, and severities and options match
-- [ ] 2.4 Set `lint` in `apps/api/package.json` to `oxlint --type-aware src test && prettier --check "src/**/*.ts" "test/**/*.ts"`; verify that it checks the same 60 files as ESLint did
-- [ ] 2.5 Replace the `eslint-disable` comment in `apps/api/src/auth/auth.types.ts` with its `oxlint-disable` form; verify that lint passes with it and fails without it
-- [ ] 2.6 Fix in the code whatever oxlint reports and ESLint didn't, and list it under this task (D7); verify that `pnpm --filter api lint` reports nothing, and run `pnpm --filter api test` if any source file changed
-- [ ] 2.7 Add deliberate errors to a service in `apps/api/src`, one at a time: a promise that isn't awaited, an `any` passed as a typed argument, an unused variable and a badly formatted line; verify that `pnpm --filter api lint` fails on each, then revert them
-- [ ] 2.8 Delete `apps/api/eslint.config.mjs`, and remove `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-config-prettier`, `eslint-plugin-prettier` and `globals` from `apps/api/package.json`; verify that no `eslint` is left in `apps/api` outside `node_modules`
-- [ ] 2.9 `CLAUDE.md`: under Commands, say that lint is oxlint with type-aware rules, that the API's `lint` also checks formatting and `pnpm --filter api format` fixes it, and that rules are listed by name in each app's `.oxlintrc.json`
-- [ ] 2.10 Gate: `pnpm --filter api exec prisma generate`, `pnpm build` and `pnpm lint` pass
+- [x] 2.1 Outside the repo, save the ESLint baseline of both apps: the resolved config (`eslint --print-config` for `apps/api/src/main.ts`, and for `apps/web/src/App.tsx`, `src/shared/components/ui/sidebar.tsx` and one `*.api.ts` file) and the findings as JSON. Expected: 60 files and no findings in the API, 89 files and 14 warnings in the web app
+- [x] 2.2 Add `oxlint` `^1.100.0` and `oxlint-tsgolint` `^7.1.2000` to `apps/api/package.json` and install; verify that `oxlint --version` runs in `apps/api`
+- [x] 2.3 Generate `apps/api/.oxlintrc.json` with `@oxlint/migrate` 1.100.0, using `--type-aware`, `--with-nursery`, `--js-plugins=false` and `--details`. Then edit it by hand: only the rules that ESLint has on (D2), no `options.typeAware` (D4), and `no-unnecessary-condition` as an error (D6). Verify with `oxlint --print-config` against the 2.1 baseline: the only rules missing are the two API rules in D3 and `prettier/prettier`, and severities and options match
+  - Note: three rules get their options written out, because oxlint's defaults are looser or stricter than ESLint's: `no-unused-vars` (oxlint lets names starting with `_` through), `no-irregular-whitespace` (skips templates, regexes and JSX text) and `no-constant-binary-expression` (also checks relational comparisons).
+- [x] 2.4 Set `lint` in `apps/api/package.json` to `oxlint --type-aware src test && prettier --check "src/**/*.ts" "test/**/*.ts"`; verify that it checks the same 60 files as ESLint did
+- [x] 2.5 Replace the `eslint-disable` comment in `apps/api/src/auth/auth.types.ts` with its `oxlint-disable` form; verify that lint passes with it and fails without it
+- [x] 2.6 Fix in the code whatever oxlint reports and ESLint didn't, and list it under this task (D7); verify that `pnpm --filter api lint` reports nothing, and run `pnpm --filter api test` if any source file changed
+  - Nothing new: oxlint reported no findings, so no code changed.
+- [x] 2.7 Add deliberate errors to a service in `apps/api/src`, one at a time: a promise that isn't awaited, an `any` passed as a typed argument, an unused variable and a badly formatted line; verify that `pnpm --filter api lint` fails on each, then revert them
+- [x] 2.8 Delete `apps/api/eslint.config.mjs`, and remove `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-config-prettier`, `eslint-plugin-prettier` and `globals` from `apps/api/package.json`; verify that no `eslint` is left in `apps/api` outside `node_modules`
+- [x] 2.9 `CLAUDE.md`: under Commands, say that lint is oxlint with type-aware rules, that the API's `lint` also checks formatting and `pnpm --filter api format` fixes it, and that rules are listed by name in each app's `.oxlintrc.json`
+- [x] 2.10 Gate: `pnpm --filter api exec prisma generate`, `pnpm build` and `pnpm lint` pass
 
 ## 3. Web: oxlint
 
