@@ -41,6 +41,8 @@ The API needs `DATABASE_URL`, `FRONTEND_URL`, `PORT`, `JWT_ACCESS_SECRET` and `J
 
 The `@nestjs/*` packages are ESM-only, so Jest needs `--experimental-vm-modules`. The `test*` scripts pass it; a bare `jest` (e.g. from an IDE) needs `NODE_OPTIONS=--experimental-vm-modules`.
 
+Lint is oxlint with type-aware rules (`oxlint --type-aware`, through `oxlint-tsgolint`). Each app's `.oxlintrc.json` lists its rules by name, with oxlint's categories off, so a new rule is on only once it's added there. The API's `lint` also checks formatting with Prettier; `pnpm --filter api format` fixes it.
+
 CI (`.github/workflows/ci.yaml`) runs `prisma generate`, `turbo build` and `turbo lint`. Tests don't run in CI.
 
 ## Architecture

@@ -13,7 +13,7 @@
     "dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/src/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
+    "lint": "oxlint --type-aware --report-unused-disable-directives-severity=warn src test && prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "test:cov": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
@@ -41,7 +41,6 @@
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@nestjs/cli": "^12.1.0",
     "@nestjs/schematics": "^12.1.0",
     "@nestjs/testing": "^12.7.6",
@@ -52,11 +51,9 @@
     "@types/node": "^24.19.5",
     "@types/supertest": "^7.2.1",
     "dotenv-cli": "^11.1.0",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-prettier": "^5.5.7",
-    "globals": "^17.15.1",
     "jest": "^30.5.2",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
     "prisma": "^7.10.1",
     "source-map-support": "^0.5.21",
@@ -64,8 +61,7 @@
     "ts-jest": "^29.4.15",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0"
+    "typescript": "~6.0.3"
   },
   "jest": {
     "moduleFileExtensions": [
