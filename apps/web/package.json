@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --port 5175",
     "build": "tsc -b && vite build",
-    "lint": "oxlint --type-aware .",
+    "lint": "oxlint --type-aware --report-unused-disable-directives-severity=warn .",
     "preview": "vite preview"
   },
   "dependencies": {
