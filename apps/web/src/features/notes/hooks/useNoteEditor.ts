@@ -104,7 +104,7 @@ export const useNoteEditor = (note: Pick<NoteEntity, 'id' | 'content'>) => {
     } catch (e) {
       // the note is being deleted, its text doesn't matter anymore;
       // TS keeps the narrowing, but silence() may run during the await
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      // oxlint-disable-next-line typescript/no-unnecessary-condition
       if (!isSilencedRef.current) {
         console.error('Update note error:', e);
         displayErrorToast(e, 'Note update failed');

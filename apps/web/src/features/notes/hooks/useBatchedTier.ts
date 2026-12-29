@@ -53,7 +53,7 @@ export const useBatchedTier = (item: NoteEntity) => {
         } catch (e) {
           // the note is being deleted, its tier doesn't matter anymore;
           // TS keeps the loop narrowing, but cancel() may run during the await
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+          // oxlint-disable-next-line typescript/no-unnecessary-condition
           if (isCancelledRef.current) {
             return;
           }

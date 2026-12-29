@@ -25,16 +25,19 @@ No specs change. Each group is one commit. Run them in order, because all three 
 
 ## 3. Web: oxlint
 
-- [ ] 3.1 Add `oxlint` and `oxlint-tsgolint` to `apps/web/package.json`, in the same versions as the API, and install
-- [ ] 3.2 Generate `apps/web/.oxlintrc.json` as in 2.3 and edit it by hand: the `react` plugin, `react/only-export-components` with the options of the `vite` preset that ESLint resolves to, `dist` ignored, and the five override blocks of `eslint.config.js`. Verify with `oxlint --print-config` and the 2.1 baseline: the only rules missing are the four in D3, and the severities, options and overrides match
-- [ ] 3.3 Set `lint` in `apps/web/package.json` to `oxlint --type-aware .`; verify that it checks the same 89 files, `vite.config.ts` included
-- [ ] 3.4 Replace the `eslint-disable` comments in `apps/web/src/features/notes/hooks/useBatchedTier.ts` and `useNoteEditor.ts` with their `oxlint-disable` form; verify that lint passes with them and fails without them
-- [ ] 3.5 Compare the findings with the 2.1 baseline. The 14 known warnings may differ in number or line, so list the differences under this task. Fix every new error in the code (D7); verify that `pnpm --filter web lint` exits with 0
-- [ ] 3.6 Add deliberate errors to `apps/web/src/App.tsx`, one at a time: a promise that isn't awaited, a hook called in a condition, a missing `useEffect` dependency and an exported constant object next to a component; verify that oxlint reports each as ESLint does, then revert them
-- [ ] 3.7 Delete `apps/web/eslint.config.js`, and remove `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh` and `globals` from `apps/web/package.json`; verify that `pnpm-lock.yaml` has no `eslint` package that only this repo's own config needed
-- [ ] 3.8 `apps/web/README.md`: remove the "Expanding the ESLint configuration" section and the mention of ESLint in the intro, both left over from the Vite template
-- [ ] 3.9 Check that the API image still builds with the new binaries: `docker build -f apps/api/Dockerfile.prod .` from the repo root
-- [ ] 3.10 Gate: `pnpm install --frozen-lockfile`, `pnpm --filter api exec prisma generate`, `pnpm build` and `pnpm lint` pass from a clean `node_modules`, so nothing depended on a package that ESLint brought in
+- [x] 3.1 Add `oxlint` and `oxlint-tsgolint` to `apps/web/package.json`, in the same versions as the API, and install
+- [x] 3.2 Generate `apps/web/.oxlintrc.json` as in 2.3 and edit it by hand: the `react` plugin, `react/only-export-components` with the options of the `vite` preset that ESLint resolves to, `dist` ignored, and the five override blocks of `eslint.config.js`. Verify with `oxlint --print-config` and the 2.1 baseline: the only rules missing are the four in D3, and the severities, options and overrides match
+  - Note: in oxlint, an override that sets only a severity resets the rule's options to oxlint's defaults, which hid the five `restrict-template-expressions` warnings. The overrides therefore repeat the options.
+- [x] 3.3 Set `lint` in `apps/web/package.json` to `oxlint --type-aware .`; verify that it checks the same 89 files, `vite.config.ts` included
+  - Note: 88 files once 3.7 deletes `eslint.config.js`, which was the 89th.
+- [x] 3.4 Replace the `eslint-disable` comments in `apps/web/src/features/notes/hooks/useBatchedTier.ts` and `useNoteEditor.ts` with their `oxlint-disable` form; verify that lint passes with them and fails without them
+- [x] 3.5 Compare the findings with the 2.1 baseline. The 14 known warnings may differ in number or line, so list the differences under this task. Fix every new error in the code (D7); verify that `pnpm --filter web lint` exits with 0
+  - No differences: the same 14 warnings, in the same files, on the same lines. The only new error was in `eslint.config.js` itself, which 3.7 deletes, so no code changed.
+- [x] 3.6 Add deliberate errors to `apps/web/src/App.tsx`, one at a time: a promise that isn't awaited, a hook called in a condition, a missing `useEffect` dependency and an exported constant object next to a component; verify that oxlint reports each as ESLint does, then revert them
+- [x] 3.7 Delete `apps/web/eslint.config.js`, and remove `eslint`, `@eslint/js`, `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh` and `globals` from `apps/web/package.json`; verify that `pnpm-lock.yaml` has no `eslint` package that only this repo's own config needed
+- [x] 3.8 `apps/web/README.md`: remove the "Expanding the ESLint configuration" section and the mention of ESLint in the intro, both left over from the Vite template
+- [x] 3.9 Check that the API image still builds with the new binaries: `docker build -f apps/api/Dockerfile.prod .` from the repo root
+- [x] 3.10 Gate: `pnpm install --frozen-lockfile`, `pnpm --filter api exec prisma generate`, `pnpm build` and `pnpm lint` pass from a clean `node_modules`, so nothing depended on a package that ESLint brought in
 
 ## Workflow follow-up
 
