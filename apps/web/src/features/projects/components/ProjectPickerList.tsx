@@ -37,14 +37,20 @@ export const ProjectPickerList = ({
   // shown at once, the card's chips follow when its note is loaded again
   const [tickedIds, setTickedIds] = useState(firstIds);
 
-  const { data, isError, isFetching, refetch } = useProjectsQuery(undefined);
+  // also when something else on the page, like the feed's project filter, holds the projects
+  const { data, isError, isFetching, fulfilledTimeStamp, refetch } =
+    useProjectsQuery(undefined, { refetchOnMountOrArgChange: true });
+  // the cached list can be old, and replacing it would move the rows. So nothing shows
+  // until this opening's request has brought a new one
+  const [cachedTimeStamp] = useState(fulfilledTimeStamp);
+  const isLoaded = fulfilledTimeStamp !== cachedTimeStamp;
   const [setNoteProject] = useSetNoteProjectMutation();
   const [createProject, { isLoading: isCreating }] = useCreateProjectMutation();
   const { displayErrorToast } = useDisplayErrorToast();
 
   // a created project shows once the list is loaded again
   const isBusy = isCreating || isFetching;
-  const projects = data?.data?.items;
+  const projects = isLoaded ? data?.data?.items : undefined;
 
   const name = search.trim();
   const lowerName = name.toLowerCase();
