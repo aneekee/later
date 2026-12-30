@@ -1,4 +1,4 @@
-import type { NoteTier } from '@later/types';
+import type { FeedNoProject, NoteTier } from '@later/types';
 
 /**
  * Each tier multiplies the time since the note was last seen,
@@ -21,4 +21,4 @@ export const FEED_KEYWORD_MAX_LENGTH = 100;
 /**
  * The project filter's value for the notes that are in no project
  */
-export const FEED_NO_PROJECT = 'none';
+export const FEED_NO_PROJECT: FeedNoProject = 'none';

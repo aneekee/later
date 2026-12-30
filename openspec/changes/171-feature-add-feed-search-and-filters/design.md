@@ -134,7 +134,7 @@ A new filter is one entry in each of these:
 | `packages/types/src/feed.ts` | a field in `GetFeedOrderQueryParams` |
 | `apps/api/src/feed/feed.dto.ts` | the same field with its validation |
 | `apps/api/src/feed/feed.utils.ts` | one more condition in `buildFeedWhereSql` |
-| `apps/web/src/features/feed/const/feed.constants.ts` | its name in `FEED_FILTER_NAMES`, the same in the page's URL and in the request |
+| `apps/web/src/features/feed/const/feed.constants.ts` | its name in `FEED_FILTERS`, the same in the page's URL and in the request. Type checks fail without it |
 | `apps/web/src/features/feed/components/FeedFilterControls.tsx` | its control |
 
 `feedFilters.utils.ts` reads the URL by these names. It changes only for a filter with a rule of its own, as `q` has: a blank one is off.
@@ -175,7 +175,7 @@ Rejected: leaving `q` in, and dropping all params of this route.
 
 **Writing.** A change starts from `window.location.search`, not from the last render. The router applies URL changes as a transition, so a second click can come before the first one has rendered; read from the render, it would undo the first. Tested: S and A pressed in the same tick give `tier=S,A` and one request. The address is built by hand so that it reads `tier=S,A` and not `tier=S%2CA`. A change that gives the same address does nothing. Rejected: `setSearchParams`, which has both problems.
 
-**The search field.** `useFeedFilters` also holds the typed text and its timer. The hook runs in `FeedContainer`, so closing the sheet doesn't drop a waiting keyword, while leaving the page does. The field shows the typed text until the URL has caught up, and from then on for as long as the URL still says the same. Without that, the old keyword comes back for a moment after each change, and typed letters could be lost.
+**The search field.** `useFeedFilters` also holds the typed text and its timer. The hook runs in `FeedContainer`, so closing the sheet doesn't drop a waiting keyword, while leaving the page does. If the pause ends while the next page is still loading, the text is dropped as well, so after Back the field shows the URL's keyword. The field shows the typed text until the URL has caught up, and from then on for as long as the URL still says the same. Without that, the old keyword comes back for a moment after each change, and typed letters could be lost.
 
 **"Clear filters"** cancels the timer, drops the typed text and opens `/feed`.
 
@@ -213,15 +213,18 @@ Rejected: a `key` on the whole feed (the note input would remount and lose its t
 
 ## Types (`@later/types`)
 
-`feed.ts` gains one interface:
+`feed.ts` gains one interface and one type:
 
 ```ts
 export interface GetFeedOrderQueryParams {
   q?: string;
   tier?: NoteTier[];
-  // "none" or a project's id
+  // FeedNoProject or a project's id
   project?: string;
 }
+
+// both apps give their constant this type
+export type FeedNoProject = "none";
 ```
 
 The web app sends the raw text of the URL, which can be invalid, so its own param type is `Partial<Record<keyof GetFeedOrderQueryParams, string>>`. The names stay tied to the shared type.
@@ -246,6 +249,7 @@ The owner approved the specs as a whole on 2026-12-30 and didn't comment on thei
 - [Search gets slow for a user with many long notes] → Only one user's notes are read. `performance_events` shows the route's duration, and an index can follow without an API change.
 - [Notes scrolled past in a filtered view come back soon in the main feed] → Accepted in ADR 0004.
 - [Every pause in typing costs a request for all matching ids, and one for the first 10 notes] → Accepted for the live count. RTK Query cancels a request that is no longer needed, so the network tab can show cancelled ones. The API may still finish the query.
+- [The user changes a card's tier and then a filter less than 600 ms later] → The tier is saved (decision 10), but the new list can still be built with the old tier, and it stays so until the next visit. "Start over" has the same limit. Accepted: the fix would make the feed's order query wait for the cards' saves.
 - [Browsers with scrollbars that take up room] → Between 900 and about 915 px, the feed is up to 15 px narrower than 600 px. Accepted: the column keeps its 300 px and nothing jumps.
 - [The user types a keyword and clicks "Feed" in the sidebar within 400 ms, with no keyword on before] → The keyword still applies after the click. It takes a very fast click. Accepted.
 - [A 403 makes the web app refresh the session and repeat the request once] → Existing behavior. A missing project shows two order requests in the network tab.

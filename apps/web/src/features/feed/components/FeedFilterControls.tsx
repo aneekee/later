@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { NOTE_TIER_STYLES } from '@/features/notes/const/notes.constants';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
+import { formatNoteCount } from '@/shared/utils/note.util';
 
 import {
   FEED_FILTER_TIERS,
@@ -87,9 +88,7 @@ export const FeedFilterControls = ({ feedFilters, matchCount }: Props) => {
         <div className="flex min-h-7 items-center justify-between gap-2">
           <span className="text-sm font-medium">
             {matchCount !== undefined &&
-              (matchCount === 1
-                ? '1 note matches'
-                : `${String(matchCount)} notes match`)}
+              `${formatNoteCount(matchCount)} ${matchCount === 1 ? 'matches' : 'match'}`}
           </span>
           <Button variant="outline" size="sm" onClick={clearFilters}>
             Clear filters

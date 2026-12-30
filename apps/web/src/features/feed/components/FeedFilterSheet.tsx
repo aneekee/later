@@ -1,6 +1,5 @@
 import { SlidersHorizontalIcon } from 'lucide-react';
 
-import { formatNoteCount } from '@/features/projects/utils/projects.utils';
 import { SideSheetContent } from '@/shared/components/SideSheetContent';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -10,6 +9,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/shared/components/ui/sheet';
+import { formatNoteCount } from '@/shared/utils/note.util';
 
 import type { useFeedFilters } from '../hooks/useFeedFilters';
 import { FeedFilterControls } from './FeedFilterControls';
