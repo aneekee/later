@@ -41,8 +41,8 @@ Run the groups in order, one commit each. Group 2 is the only one that can run i
 
 ## 2. Web: move the sheet's phone rules out of `ProjectPicker`
 
-- [ ] 2.1 `apps/web/src/shared/components/SideSheetContent.tsx` (new) and `features/projects/components/ProjectPicker.tsx`: move the side, the 90% height and the rule that keeps the focus off the search field, with the comments that explain them (design.md Decision 15). `useIsMobile` has to run before the sheet opens, as its comment says. No behavior changes. Verify in the browser on a feed card and on a project page's card: on desktop the picker opens at the right with the search field focused; on a phone it opens from the bottom, from its first frame, about 90% tall, with the search field not focused; Esc, the close button and a click outside close it, and the focus goes back to the "Projects" button.
-- [ ] 2.2 Run the gate, and check that `git diff` holds only the move.
+- [x] 2.1 `apps/web/src/shared/components/SideSheetContent.tsx` (new) and `features/projects/components/ProjectPicker.tsx`: move the side, the 90% height and the rule that keeps the focus off the search field, with the comments that explain them (design.md Decision 15). `useIsMobile` has to run before the sheet opens, as its comment says. No behavior changes. Verify in the browser on a feed card and on a project page's card: on desktop the picker opens at the right with the search field focused; on a phone it opens from the bottom, from its first frame, about 90% tall, with the search field not focused; Esc, the close button and a click outside close it, and the focus goes back to the "Projects" button.
+- [x] 2.2 Run the gate, and check that `git diff` holds only the move.
 
 ## 3. Web: filters from the URL
 
