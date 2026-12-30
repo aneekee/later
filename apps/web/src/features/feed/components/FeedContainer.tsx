@@ -1,5 +1,6 @@
 import { skipToken } from '@reduxjs/toolkit/query/react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { LayersIcon, SearchXIcon } from 'lucide-react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useNotesQuery } from '@/features/notes/api/notes.api';
 import { NoteInput } from '@/features/notes/components/NoteInput';
@@ -7,10 +8,12 @@ import { LoadError } from '@/shared/components/LoadError';
 import { Spinner } from '@/shared/components/ui/spinner';
 
 import { useFeedOrderQuery } from '../api/feed.api';
+import { useFeedFilters } from '../hooks/useFeedFilters';
 import { useFeedScrollCounter } from '../hooks/useFeedScrollCounter';
 import { splitIntoPages } from '../utils/feed.utils';
 import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
+import { FeedFilterMessage } from './FeedFilterMessage';
 import { FeedLoadMoreError } from './FeedLoadMoreError';
 import { FeedPage } from './FeedPage';
 import { FeedScrollCounter } from './FeedScrollCounter';
@@ -19,15 +22,27 @@ import { FeedSkeleton } from './FeedSkeleton';
 
 export const FeedContainer = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
-  // the pages requested in this visit
-  const [pageCount, setPageCount] = useState(1);
+  const { filters, isFiltered, clearFilters } = useFeedFilters();
+  // the same for the same filters, whatever else changes in the URL
+  const filtersKey = JSON.stringify(filters);
 
+  // the pages requested in this visit
+  const [visit, setVisit] = useState({ filtersKey, pageCount: 1 });
+  // other filters start a new visit. During the render, so that no request goes out
+  // for the new list with the old page count
+  if (visit.filtersKey !== filtersKey) {
+    setVisit({ filtersKey, pageCount: 1 });
+  }
+  const { pageCount } = visit;
+
+  // currentData: data would still hold the list of the previous filters
   const {
-    data: order,
+    currentData: order,
     isFetching: isOrderFetching,
     isError: isOrderError,
+    error: orderError,
     refetch: refetchOrder,
-  } = useFeedOrderQuery(undefined);
+  } = useFeedOrderQuery(filters, { refetchOnMountOrArgChange: true });
 
   const ids = order?.data?.ids;
   const pages = useMemo(() => splitIntoPages(ids ?? []), [ids]);
@@ -53,28 +68,66 @@ export const FeedContainer = () => {
     loadedCount: loadedPages.flat().length,
   });
 
+  // before the paint, so the new visit never shows scrolled down
+  useLayoutEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [filtersKey]);
+
   const onStartOver = () => {
     scrollRef.current?.scrollTo({ top: 0 });
-    setPageCount(1);
+    setVisit({ filtersKey, pageCount: 1 });
     void refetchOrder();
   };
 
   const onSentinelVisible = useCallback(() => {
-    setPageCount((count) => count + 1);
-  }, []);
+    // the previous list's sentinel can still report after a filter change
+    setVisit((current) =>
+      current.filtersKey === filtersKey
+        ? { ...current, pageCount: current.pageCount + 1 }
+        : current,
+    );
+  }, [filtersKey]);
 
   const renderContent = () => {
     if (isOrderError) {
+      const status = 'status' in orderError ? orderError.status : undefined;
+
+      if (filters.project !== undefined && status === 403) {
+        return (
+          <FeedFilterMessage
+            icon={LayersIcon}
+            title="Project not found"
+            onClearFilters={clearFilters}
+          />
+        );
+      }
+
+      // a 400 means an invalid filter in the URL, it would fail again
+      const isInvalidFilter = isFiltered && status === 400;
+
       return (
         <LoadError
           title="Failed to load the feed"
-          onRetry={() => void refetchOrder()}
+          onRetry={isInvalidFilter ? undefined : () => void refetchOrder()}
+          secondButton={
+            isFiltered
+              ? { label: 'Clear filters', onClick: clearFilters }
+              : undefined
+          }
         />
       );
     }
 
     if (order && !isOrderFetching && !total) {
-      return <FeedEmpty />;
+      return isFiltered ? (
+        <FeedFilterMessage
+          icon={SearchXIcon}
+          title="No notes match"
+          onClearFilters={clearFilters}
+        />
+      ) : (
+        <FeedEmpty />
+      );
     }
 
     if (isNotesError && !hasPages) {
@@ -94,7 +147,7 @@ export const FeedContainer = () => {
       <>
         <div ref={cardsRef} className="flex flex-col gap-3">
           {loadedPages.map((ids) => (
-            <FeedPage key={ids[0]} ids={ids} />
+            <FeedPage key={ids[0]} ids={ids} isFiltered={isFiltered} />
           ))}
         </div>
         {!lastPage && !isNotesError && (
