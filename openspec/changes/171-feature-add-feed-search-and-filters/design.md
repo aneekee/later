@@ -107,7 +107,7 @@ Every change calls `navigate` with `replace`. Rejected: an entry per change, whi
 
 ### 9. An invalid filter in the URL goes to the API
 
-The filters go to the API as the URL holds them, and its 400 becomes the feed's error. The web app doesn't check the URL itself, so every invalid filter takes the same path.
+The filters go to the API as the URL holds them, and its 400 becomes the feed's error. The web app doesn't check the URL itself, so every invalid filter takes the same path. If a URL typed by hand holds a param twice, only the first one counts.
 
 A 400 shows "Clear filters" only, because the same filters would fail again. On this route a 400 always means an invalid filter, so the status is enough to tell it apart. Every other failure of a filtered order, such as a network error, keeps "Try again" next to "Clear filters".
 
@@ -134,8 +134,10 @@ A new filter is one entry in each of these:
 | `packages/types/src/feed.ts` | a field in `GetFeedOrderQueryParams` |
 | `apps/api/src/feed/feed.dto.ts` | the same field with its validation |
 | `apps/api/src/feed/feed.utils.ts` | one more condition in `buildFeedWhereSql` |
-| `apps/web/src/features/feed/utils/feedFilters.utils.ts` | reading and writing its URL param |
+| `apps/web/src/features/feed/const/feed.constants.ts` | its name in `FEED_FILTER_NAMES`, the same in the page's URL and in the request |
 | `apps/web/src/features/feed/components/FeedFilterControls.tsx` | its control |
+
+`feedFilters.utils.ts` reads the URL by these names. It changes only for a filter with a rule of its own, as `q` has: a blank one is off.
 
 `buildFeedWhereSql(userId, filters)` keeps the user's condition first and joins one `AND` per filter that is on. `buildFeedOrderSql` doesn't change, so a filtered list is ranked exactly like the full one.
 
@@ -182,6 +184,7 @@ Rejected: leaving `q` in, and dropping all params of this route.
 - `feedOrder` is read through `currentData`. `data` would still hold the previous filters' list while the new one loads.
 - `refetchOnMountOrArgChange: true` requests the order again when the user comes back to earlier filters.
 - When the params change, `FeedContainer` sets the page count back to 1 during the render, before any request goes out for the new list. A layout effect scrolls to the top.
+- The page count is kept together with the filters it belongs to. The previous list's "load more" signal can still arrive after a change, and it's ignored because its filters no longer match.
 - While the order loads, the skeleton replaces the cards, so every card of the old visit unmounts.
 
 Tested: a slow response for older filters never shows, going back to earlier filters requests the order again and starts at page 1, and the note input keeps its text.
@@ -242,7 +245,7 @@ The owner approved the specs as a whole on 2026-12-30 and didn't comment on thei
 - [Production's locale doesn't match Polish or Cyrillic letters regardless of case] → A keyword would match those letters only in the same case. #155 planned an owner's check of `lower()` in production for its index; the same check covers this.
 - [Search gets slow for a user with many long notes] → Only one user's notes are read. `performance_events` shows the route's duration, and an index can follow without an API change.
 - [Notes scrolled past in a filtered view come back soon in the main feed] → Accepted in ADR 0004.
-- [Every pause in typing costs a request for all matching ids, and one for the first 10 notes] → Accepted for the live count. A stale response is ignored, not cancelled.
+- [Every pause in typing costs a request for all matching ids, and one for the first 10 notes] → Accepted for the live count. RTK Query cancels a request that is no longer needed, so the network tab can show cancelled ones. The API may still finish the query.
 - [Browsers with scrollbars that take up room] → Between 900 and about 915 px, the feed is up to 15 px narrower than 600 px. Accepted: the column keeps its 300 px and nothing jumps.
 - [The user types a keyword and clicks "Feed" in the sidebar within 400 ms, with no keyword on before] → The keyword still applies after the click. It takes a very fast click. Accepted.
 - [A 403 makes the web app refresh the session and repeat the request once] → Existing behavior. A missing project shows two order requests in the network tab.
