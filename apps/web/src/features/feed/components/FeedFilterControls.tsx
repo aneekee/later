@@ -11,6 +11,7 @@ import {
 } from '../const/feed.constants';
 import type { useFeedFilters } from '../hooks/useFeedFilters';
 import { readFilterTiers } from '../utils/feedFilters.utils';
+import { FeedProjectFilter } from './FeedProjectFilter';
 
 interface Props {
   feedFilters: ReturnType<typeof useFeedFilters>;
@@ -26,6 +27,7 @@ export const FeedFilterControls = ({ feedFilters, matchCount }: Props) => {
     changeSearchText,
     submitSearchText,
     toggleTier,
+    changeProject,
     clearFilters,
   } = feedFilters;
   const tiers = readFilterTiers(filters.tier);
@@ -76,6 +78,7 @@ export const FeedFilterControls = ({ feedFilters, matchCount }: Props) => {
           </Button>
         ))}
       </div>
+      <FeedProjectFilter value={filters.project} onChange={changeProject} />
       <p className="flex gap-2 text-xs leading-4 text-muted-foreground">
         <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
         Filtered views don&apos;t mark notes as seen

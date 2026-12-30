@@ -82,10 +82,10 @@ Until group 6, a page narrower than 900 px shows no filter controls.
 
 ## 5. Web: the project control
 
-- [ ] 5.1 `apps/web/src/features/feed/components/FeedProjectFilter.tsx` (new) and `FeedFilterControls.tsx` (under the tiers): the control that expands in place, its search and its list, and the name of the chosen project (design.md Decisions 7 and 15). Verify in the browser as UF, and as U300 for the 40 projects: "The project control expands in place" (U0 for No projects; also a name of 100 characters, cut with an ellipsis) and "The project list can be searched". After a pick, the focus is on the control.
-- [ ] 5.2 Check loading in the browser: "The project list loads each time it opens" and "The project control names a missing project". While the projects load, the control of `/feed?project=<id>` shows a placeholder bar; when they fail, it says "Selected project" and the feed still shows its notes.
-- [ ] 5.3 Check the whole column in the browser as UF: "The feed's filters live in its URL" (Setting filters), "The column and the sheet hold the same controls" (Column) and "Clear filters turns every filter off" (Clearing).
-- [ ] 5.4 Run the gate.
+- [x] 5.1 `apps/web/src/features/feed/components/FeedProjectFilter.tsx` (new) and `FeedFilterControls.tsx` (under the tiers): the control that expands in place, its search and its list, and the name of the chosen project (design.md Decisions 7 and 15). Verify in the browser as UF, and as U300 for the 40 projects: "The project control expands in place" (U0 for No projects; also a name of 100 characters, cut with an ellipsis) and "The project list can be searched". After a pick, the focus is on the control.
+- [x] 5.2 Check loading in the browser: "The project list loads each time it opens" and "The project control names a missing project". While the projects load, the control of `/feed?project=<id>` shows a placeholder bar; when they fail, it says "Selected project" and the feed still shows its notes.
+- [x] 5.3 Check the whole column in the browser as UF: "The feed's filters live in its URL" (Setting filters), "The column and the sheet hold the same controls" (Column) and "Clear filters turns every filter off" (Clearing).
+- [x] 5.4 Run the gate.
 
 ## 6. Web: the button and the sheet
 

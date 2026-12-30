@@ -18,6 +18,9 @@ export const FEED_FILTER_NAMES: (keyof FeedFilters)[] = [
 // the tiers as the filter shows them, highest first
 export const FEED_FILTER_TIERS: NoteTier[] = NOTE_TIERS.toReversed();
 
+// the project filter's value for the notes in no project
+export const FEED_NO_PROJECT = 'none';
+
 // keep in sync with the API feed order validation
 export const FEED_KEYWORD_MAX_LENGTH = 100;
 

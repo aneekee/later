@@ -110,6 +110,10 @@ export const useFeedFilters = () => {
     });
   };
 
+  const changeProject = (project?: string) => {
+    changeFilters((current) => ({ ...current, project }));
+  };
+
   const clearFilters = useCallback(() => {
     // empties the field at once and drops a keyword that is still waiting
     setTyped({ text: '', applied: '' });
@@ -123,6 +127,7 @@ export const useFeedFilters = () => {
     changeSearchText,
     submitSearchText,
     toggleTier,
+    changeProject,
     clearFilters,
   };
 };
