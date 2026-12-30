@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { matchPath, useLocation, useNavigate } from 'react-router';
 
 import type { NoteTier } from '@later/types';
 
@@ -51,7 +51,8 @@ export const useFeedFilters = () => {
       // the address and not the last render, which can be older: the router renders
       // a new address as a transition. So the user may also be leaving the feed already
       const { pathname, search: currentSearch } = window.location;
-      if (pathname !== FEED_PATH) {
+      // as the router matches it: /feed/ and /Feed open the feed too
+      if (!matchPath(FEED_PATH, pathname)) {
         return;
       }
 
