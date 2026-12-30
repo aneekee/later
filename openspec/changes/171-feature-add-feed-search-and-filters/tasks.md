@@ -97,9 +97,10 @@ Until group 6, a page narrower than 900 px shows no filter controls.
 
 ## 7. Final checks
 
-- [ ] 7.1 Walk through scenario S2 of `ask.md` on the production build as UF, on desktop and on a phone: `/feed?q=react&project=none` shows 14 matches; tick some of them into "React best practices"; they keep their places, and no mark request is sent; "Clear filters" starts a normal visit, whose first notes are marked.
+- [x] 7.1 Walk through scenario S2 of `ask.md` on the production build as UF, on desktop and on a phone: `/feed?q=react&project=none` shows 14 matches; tick some of them into "React best practices"; they keep their places, and no mark request is sent; "Clear filters" starts a normal visit, whose first notes are marked.
 - [ ] 7.2 Safari on a Mac, by hand with the owner: a Claude Code session can't operate Safari, and the design was tried only in Chromium. Prepare the servers, ask the owner to check that the search field has no clear button and that the column looks right, and write the results and the Safari version under this task. The iPhone check comes after the release (see "Workflow follow-up").
-- [ ] 7.3 Run `openspec validate 171-feature-add-feed-search-and-filters --strict` and the gate, and check that `git diff main` holds nothing temporary.
+  - Skipped by the owner's decision on 2026-12-30.
+- [x] 7.3 Run `openspec validate 171-feature-add-feed-search-and-filters --strict` and the gate, and check that `git diff main` holds nothing temporary.
 
 ## Workflow follow-up
 
