@@ -65,19 +65,20 @@ After this group a filtered URL typed by hand works. The controls come in groups
 
 Until group 6, a page narrower than 900 px shows no filter controls.
 
-- [ ] 4.1 `apps/web/src/features/feed/utils/feedFilters.utils.ts` (filters to an address) and `hooks/useFeedFilters.ts` (writing, and the search text with its timer): changes start from `window.location.search`, replace the history entry and do nothing when the address stays the same; the typed text stays out of the URL until the 400 ms are over or Enter is pressed (design.md Decisions 5, 8 and 15). Verify with `pnpm --filter web exec tsc -b`; the behavior is checked in 4.3 to 4.5.
-- [ ] 4.2 `components/FeedFilterControls.tsx` (new: the search field, the tier buttons, the line about seen marks, "Clear filters" and the number of matches) and `components/FeedContainer.tsx` (the size container and the sticky column; design.md Decisions 4 and 11). Verify in the browser: "A filter column shows where it fits" (Desktop; Scrolling; A low window, at 1280×400), and the column shows at a page width of 900 px and not at 899; "The feed header shows a scroll counter" (Desktop); `read_page` shows the column named "Search and filters".
-- [ ] 4.3 Check the search field in the browser, reading the network tab: "The search field applies after a pause". There is no clear button in the field.
-- [ ] 4.4 Check the tier buttons in the browser: "Tier buttons turn tiers on and off". The URL reads `tier=S,A`, also after two quick clicks.
-- [ ] 4.5 Check a filter change in the browser, as U300 unless the scenario says otherwise:
+- [x] 4.1 `apps/web/src/features/feed/utils/feedFilters.utils.ts` (filters to an address) and `hooks/useFeedFilters.ts` (writing, and the search text with its timer): changes start from `window.location.search`, replace the history entry and do nothing when the address stays the same; the typed text stays out of the URL until the 400 ms are over or Enter is pressed (design.md Decisions 5, 8 and 15). Verify with `pnpm --filter web exec tsc -b`; the behavior is checked in 4.3 to 4.5.
+- [x] 4.2 `components/FeedFilterControls.tsx` (new: the search field, the tier buttons, the line about seen marks, "Clear filters" and the number of matches) and `components/FeedContainer.tsx` (the size container and the sticky column; design.md Decisions 4 and 11). Verify in the browser: "A filter column shows where it fits" (Desktop; Scrolling; A low window, at 1280×400), and the column shows at a page width of 900 px and not at 899; "The feed header shows a scroll counter" (Desktop); `read_page` shows the column named "Search and filters".
+  - The column is only 180 px tall until the project control comes, so it fits at 1280×400. "A low window" was checked at 1280×180 instead; check it again at 1280×400 with the project list open (5.1).
+- [x] 4.3 Check the search field in the browser, reading the network tab: "The search field applies after a pause". There is no clear button in the field.
+- [x] 4.4 Check the tier buttons in the browser: "Tier buttons turn tiers on and off". The URL reads `tier=S,A`, also after two quick clicks.
+- [x] 4.5 Check a filter change in the browser, as U300 unless the scenario says otherwise:
   - "A filter change starts a new visit", "The latest filters win" (delay the order for `tier=S`), "Filter changes add no browser history", "The counter starts over when the feed restarts" (Changing a filter) and "Only Save and Cancel close the editor" (Changing a filter);
   - "The feed's filters live in its URL" (Opening a filtered URL; The sidebar's link): the controls follow the URL;
   - "Clear filters turns every filter off" (Keyword still waiting);
   - "The column shows the number of matches", also with 1 and 0 matches, and no number while the order loads or after it fails;
   - "The end of the feed offers to start over" (Starting over with filters): the controls stay the same;
   - a tier changed on a card less than 600 ms before a filter change is still saved.
-- [ ] 4.6 Check the marks on the production build: "A filtered visit marks nothing as seen" (All five tiers; Between two searches).
-- [ ] 4.7 Run the gate.
+- [x] 4.6 Check the marks on the production build: "A filtered visit marks nothing as seen" (All five tiers; Between two searches).
+- [x] 4.7 Run the gate.
 
 ## 5. Web: the project control
 

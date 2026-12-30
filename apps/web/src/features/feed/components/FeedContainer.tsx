@@ -13,6 +13,7 @@ import { useFeedScrollCounter } from '../hooks/useFeedScrollCounter';
 import { splitIntoPages } from '../utils/feed.utils';
 import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
+import { FeedFilterControls } from './FeedFilterControls';
 import { FeedFilterMessage } from './FeedFilterMessage';
 import { FeedLoadMoreError } from './FeedLoadMoreError';
 import { FeedPage } from './FeedPage';
@@ -22,7 +23,8 @@ import { FeedSkeleton } from './FeedSkeleton';
 
 export const FeedContainer = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { filters, isFiltered, clearFilters } = useFeedFilters();
+  const feedFilters = useFeedFilters();
+  const { filters, isFiltered, clearFilters } = feedFilters;
   // the same for the same filters, whatever else changes in the URL
   const filtersKey = JSON.stringify(filters);
 
@@ -168,20 +170,38 @@ export const FeedContainer = () => {
     );
   };
 
+  const isOrderLoaded = !!order && !isOrderFetching && !isOrderError;
+
+  // the outer element is the size container and not the scroll area, so a scrollbar
+  // that appears can't switch the layout back and forth
   return (
-    <div ref={scrollRef} className="h-full overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-150 flex-col">
-        <header className="sticky top-0 z-10 flex shrink-0 flex-col bg-background/80 px-3 pb-3 backdrop-blur md:px-4">
-          <div className="flex h-12 items-center justify-between gap-3 px-1 md:px-0">
-            <h1 className="text-lg font-semibold">Feed</h1>
-            {hasPages ? (
-              <FeedScrollCounter scrolled={scrolled} total={total} />
-            ) : null}
+    <div className="@container-size h-full">
+      <div ref={scrollRef} className="h-full overflow-y-auto">
+        <div className="flex min-h-full justify-center">
+          <div className="flex w-full max-w-150 min-w-0 flex-col">
+            <header className="sticky top-0 z-10 flex shrink-0 flex-col bg-background/80 px-3 pb-3 backdrop-blur md:px-4">
+              <div className="flex h-12 items-center justify-between gap-3 px-1 md:px-0">
+                <h1 className="text-lg font-semibold">Feed</h1>
+                {hasPages ? (
+                  <FeedScrollCounter scrolled={scrolled} total={total} />
+                ) : null}
+              </div>
+              <NoteInput />
+            </header>
+            <div className="flex flex-1 flex-col gap-3 px-3 pt-1 pb-3 md:px-4">
+              {renderContent()}
+            </div>
           </div>
-          <NoteInput />
-        </header>
-        <div className="flex flex-1 flex-col gap-3 px-3 pt-1 pb-3 md:px-4">
-          {renderContent()}
+          {/* as tall as the page at most, then it scrolls by itself */}
+          <aside
+            aria-label="Search and filters"
+            className="sticky top-0 hidden max-h-[100cqh] w-75 shrink-0 self-start overflow-y-auto pt-2 pr-4 pb-4 pl-1 @min-[900px]:block"
+          >
+            <FeedFilterControls
+              feedFilters={feedFilters}
+              matchCount={isFiltered && isOrderLoaded ? total : undefined}
+            />
+          </aside>
         </div>
       </div>
     </div>
