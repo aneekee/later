@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
@@ -15,17 +16,20 @@ import {
 } from '@later/types';
 
 import { FeedService } from './feed.service';
-import { MarkNotesSeenDto } from './feed.dto';
+import { GetFeedOrderDto, MarkNotesSeenDto } from './feed.dto';
 
 @Controller('v1/feed')
 export class FeedController {
   constructor(private feedService: FeedService) {}
 
   @Get('notes/order')
-  async getOrder(@Req() req: Request): Promise<GetFeedOrderSuccessResponse> {
+  async getOrder(
+    @Req() req: Request,
+    @Query() dto: GetFeedOrderDto,
+  ): Promise<GetFeedOrderSuccessResponse> {
     const userId = req['user']?.id as string;
 
-    const ids = await this.feedService.getOrder({ userId });
+    const ids = await this.feedService.getOrder({ userId, filters: dto });
 
     return {
       message: 'Get feed order successful',

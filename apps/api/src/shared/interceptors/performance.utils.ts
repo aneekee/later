@@ -23,5 +23,12 @@ export const getRequestPerformanceAnalyticsData = (
     );
   }
 
+  // a typed keyword (GET v1/feed/notes/order?q=) is the user's own text, only its length is kept
+  const keyword = urlObj.searchParams.get('q');
+  if (keyword !== null) {
+    delete params.q;
+    params.qLength = String(keyword.length);
+  }
+
   return { target, params };
 };
