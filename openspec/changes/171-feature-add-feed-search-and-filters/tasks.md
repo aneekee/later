@@ -89,11 +89,11 @@ Until group 6, a page narrower than 900 px shows no filter controls.
 
 ## 6. Web: the button and the sheet
 
-- [ ] 6.1 `apps/web/src/features/feed/components/FeedFilterSheet.tsx` (new: the button with its badge, and the sheet built on `SideSheetContent`) and `FeedContainer.tsx` (the button at the end of the title row, hidden by CSS where the column shows; design.md Decisions 4 and 15). Verify in the browser: "Elsewhere a button opens the filters in a sheet"; "The filter button shows how many filters are on" (the names through `read_page`); "The column and the sheet hold the same controls" (Screen reader, for the column and the sheet).
-- [ ] 6.2 Check the header in the browser: "The feed header shows a scroll counter" (Phone; Screen reader). Measure the header's height with the counter and the button, without the counter, and on `main`: it's the same.
-- [ ] 6.3 Check the sheet in the browser on a phone and at 800 px: "The sheet's Show button only closes it", also "Show 1 note", "Show 0 notes" and "Show notes" while the order loads and after it fails; "Clear filters turns every filter off" (In the sheet); the project list scrolls, and everything below it can be reached.
-- [ ] 6.4 Check the switch in the browser: "A filter column shows where it fits" (Collapsing the sidebar), with an open text editor and a filter on. Widening the window with the sheet open keeps the sheet and requests no order.
-- [ ] 6.5 Run the gate.
+- [x] 6.1 `apps/web/src/features/feed/components/FeedFilterSheet.tsx` (new: the button with its badge, and the sheet built on `SideSheetContent`) and `FeedContainer.tsx` (the button at the end of the title row, hidden by CSS where the column shows; design.md Decisions 4 and 15). Verify in the browser: "Elsewhere a button opens the filters in a sheet"; "The filter button shows how many filters are on" (the names through `read_page`); "The column and the sheet hold the same controls" (Screen reader, for the column and the sheet).
+- [x] 6.2 Check the header in the browser: "The feed header shows a scroll counter" (Phone; Screen reader). Measure the header's height with the counter and the button, without the counter, and on `main`: it's the same.
+- [x] 6.3 Check the sheet in the browser on a phone and at 800 px: "The sheet's Show button only closes it", also "Show 1 note", "Show 0 notes" and "Show notes" while the order loads and after it fails; "Clear filters turns every filter off" (In the sheet); the project list scrolls, and everything below it can be reached.
+- [x] 6.4 Check the switch in the browser: "A filter column shows where it fits" (Collapsing the sidebar), with an open text editor and a filter on. Widening the window with the sheet open keeps the sheet and requests no order.
+- [x] 6.5 Run the gate.
 
 ## 7. Final checks
 

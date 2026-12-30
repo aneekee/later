@@ -15,6 +15,7 @@ import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
 import { FeedFilterControls } from './FeedFilterControls';
 import { FeedFilterMessage } from './FeedFilterMessage';
+import { FeedFilterSheet } from './FeedFilterSheet';
 import { FeedLoadMoreError } from './FeedLoadMoreError';
 import { FeedPage } from './FeedPage';
 import { FeedScrollCounter } from './FeedScrollCounter';
@@ -170,7 +171,8 @@ export const FeedContainer = () => {
     );
   };
 
-  const isOrderLoaded = !!order && !isOrderFetching && !isOrderError;
+  const noteCount =
+    order && !isOrderFetching && !isOrderError ? total : undefined;
 
   // the outer element is the size container and not the scroll area, so a scrollbar
   // that appears can't switch the layout back and forth
@@ -185,6 +187,10 @@ export const FeedContainer = () => {
                 {hasPages ? (
                   <FeedScrollCounter scrolled={scrolled} total={total} />
                 ) : null}
+                <FeedFilterSheet
+                  feedFilters={feedFilters}
+                  noteCount={noteCount}
+                />
               </div>
               <NoteInput />
             </header>
@@ -199,7 +205,7 @@ export const FeedContainer = () => {
           >
             <FeedFilterControls
               feedFilters={feedFilters}
-              matchCount={isFiltered && isOrderLoaded ? total : undefined}
+              matchCount={isFiltered ? noteCount : undefined}
             />
           </aside>
         </div>

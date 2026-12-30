@@ -120,9 +120,12 @@ export const useFeedFilters = () => {
     void navigate(FEED_PATH, { replace: true });
   }, [navigate]);
 
+  const filterCount = countFeedFilters(filters);
+
   return {
     filters,
-    isFiltered: countFeedFilters(filters) > 0,
+    filterCount,
+    isFiltered: filterCount > 0,
     searchText: typed?.text ?? urlKeyword,
     changeSearchText,
     submitSearchText,
