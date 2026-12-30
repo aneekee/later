@@ -46,6 +46,7 @@ export const useFeedFilters = () => {
     }
   }
 
+  // returns false when the user is already leaving the feed, nothing changes then
   const changeFilters = useCallback(
     (change: (current: FeedFilters) => FeedFilters) => {
       // the address and not the last render, which can be older: the router renders
@@ -53,7 +54,7 @@ export const useFeedFilters = () => {
       const { pathname, search: currentSearch } = window.location;
       // as the router matches it: /feed/ and /Feed open the feed too
       if (!matchPath(FEED_PATH, pathname)) {
-        return;
+        return false;
       }
 
       const current = readFeedFilters(currentSearch);
@@ -61,6 +62,7 @@ export const useFeedFilters = () => {
       if (address !== buildFeedAddress(current)) {
         void navigate(address, { replace: true });
       }
+      return true;
     },
     [navigate],
   );
@@ -68,12 +70,14 @@ export const useFeedFilters = () => {
   const applySearchText = useCallback(
     (text: string) => {
       const keyword = text.trim();
-      setTyped({ text, applied: keyword });
-      changeFilters((current) =>
+      const isOnFeed = changeFilters((current) =>
         keyword === current.q?.trim()
           ? current
           : { ...current, q: keyword || undefined },
       );
+      // leaving the feed drops the text. The feed can still be there after Back, when
+      // the next page was slow to load, and it shows the URL's keyword then
+      setTyped(isOnFeed ? { text, applied: keyword } : undefined);
     },
     [changeFilters],
   );
