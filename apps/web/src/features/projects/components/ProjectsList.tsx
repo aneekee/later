@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 
 import type { ProjectEntity } from '@later/types';
 
-import { formatNoteCount } from '@/shared/utils/note.util';
+import { formatNoteCount } from '@/features/notes/utils/notes.utils';
 
 interface Props {
   projects: ProjectEntity[];

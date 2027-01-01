@@ -4,29 +4,24 @@ import { Prisma } from 'generated/prisma/client';
 
 import { FEED_NO_PROJECT, FEED_TIER_FACTOR } from './feed.constants';
 
-/**
- * The note's text contains every word of the keyword, in any order and regardless of case.
- * `\`, `%` and `_` are escaped, so they stand for themselves in the pattern.
- * Expects `notes n` and a trimmed keyword that isn't blank
- */
+function escapeLikeWildcards(text: string) {
+  return text.replace(/[\\%_]/g, '\\$&');
+}
+
 function buildKeywordSql(keyword: string): Prisma.Sql {
-  const words = keyword.split(/\s+/).map((word) => {
-    const pattern = `%${word.replace(/[\\%_]/g, '\\$&')}%`;
+  const wordConditions = keyword.split(/\s+/).map((word) => {
+    const pattern = `%${escapeLikeWildcards(word)}%`;
     return Prisma.sql`t.content ILIKE ${pattern}`;
   });
 
   return Prisma.sql`
     EXISTS (
       SELECT 1 FROM text_notes t
-      WHERE t.note_id = n.id AND ${Prisma.join(words, ' AND ')}
+      WHERE t.note_id = n.id AND ${Prisma.join(wordConditions, ' AND ')}
     )
   `;
 }
 
-/**
- * The note is in the project, or in no project at all for FEED_NO_PROJECT.
- * Expects `notes n`
- */
 function buildProjectSql(project: string): Prisma.Sql {
   if (project === FEED_NO_PROJECT) {
     return Prisma.sql`
@@ -44,8 +39,6 @@ function buildProjectSql(project: string): Prisma.Sql {
 
 /**
  * The notes the feed ranks: the user's notes that match every filter that is on.
- * A new filter is one more condition here.
- * The tier enum is cast to text, it can't be compared with text parameters.
  * Expects `notes n`
  */
 export function buildFeedWhereSql(

@@ -7,7 +7,6 @@ import { useMarkNotesSeenMutation } from '../api/feed.api';
 
 interface Props {
   ids: string[];
-  // a filtered visit marks nothing as seen
   isFiltered: boolean;
 }
 

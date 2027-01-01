@@ -1,5 +1,6 @@
 import { SlidersHorizontalIcon } from 'lucide-react';
 
+import { formatNoteCount } from '@/features/notes/utils/notes.utils';
 import { SideSheetContent } from '@/shared/components/SideSheetContent';
 import { Button } from '@/shared/components/ui/button';
 import {
@@ -9,18 +10,15 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/shared/components/ui/sheet';
-import { formatNoteCount } from '@/shared/utils/note.util';
 
 import type { useFeedFilters } from '../hooks/useFeedFilters';
-import { FeedFilterControls } from './FeedFilterControls';
+import { FeedFilterForm } from './FeedFilterForm';
 
 interface Props {
   feedFilters: ReturnType<typeof useFeedFilters>;
-  // the notes in the visit's order, unset until it has loaded
   noteCount?: number;
 }
 
-/** The button that opens the filters in a sheet, where the filter column doesn't fit */
 export const FeedFilterSheet = ({ feedFilters, noteCount }: Props) => {
   const { filterCount } = feedFilters;
   const label = filterCount
@@ -47,9 +45,8 @@ export const FeedFilterSheet = ({ feedFilters, noteCount }: Props) => {
       </SheetTrigger>
       <SideSheetContent>
         <SheetTitle className="sr-only">Search and filters</SheetTitle>
-        {/* starts below the close button, so nothing scrolls under it */}
         <div className="mt-11 min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-4">
-          <FeedFilterControls feedFilters={feedFilters} />
+          <FeedFilterForm feedFilters={feedFilters} />
         </div>
         <SheetFooter className="border-t">
           <SheetClose asChild>

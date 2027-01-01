@@ -13,7 +13,7 @@ import { useFeedScrollCounter } from '../hooks/useFeedScrollCounter';
 import { splitIntoPages } from '../utils/feed.utils';
 import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
-import { FeedFilterControls } from './FeedFilterControls';
+import { FeedFilterForm } from './FeedFilterForm';
 import { FeedFilterMessage } from './FeedFilterMessage';
 import { FeedFilterSheet } from './FeedFilterSheet';
 import { FeedLoadMoreError } from './FeedLoadMoreError';
@@ -26,19 +26,15 @@ export const FeedContainer = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const feedFilters = useFeedFilters();
   const { filters, isFiltered, clearFilters } = feedFilters;
-  // the same for the same filters, whatever else changes in the URL
   const filtersKey = JSON.stringify(filters);
 
   // the pages requested in this visit
   const [visit, setVisit] = useState({ filtersKey, pageCount: 1 });
-  // other filters start a new visit. During the render, so that no request goes out
-  // for the new list with the old page count
   if (visit.filtersKey !== filtersKey) {
     setVisit({ filtersKey, pageCount: 1 });
   }
   const { pageCount } = visit;
 
-  // currentData: data would still hold the list of the previous filters
   const {
     currentData: order,
     isFetching: isOrderFetching,
@@ -71,7 +67,6 @@ export const FeedContainer = () => {
     loadedCount: loadedPages.flat().length,
   });
 
-  // before the paint, so the new visit never shows scrolled down
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [filtersKey]);
@@ -83,7 +78,6 @@ export const FeedContainer = () => {
   };
 
   const onSentinelVisible = useCallback(() => {
-    // the previous list's sentinel can still report after a filter change
     setVisit((current) =>
       current.filtersKey === filtersKey
         ? { ...current, pageCount: current.pageCount + 1 }
@@ -105,7 +99,6 @@ export const FeedContainer = () => {
         );
       }
 
-      // a 400 means an invalid filter in the URL, it would fail again
       const isInvalidFilter = isFiltered && status === 400;
 
       return (
@@ -174,8 +167,6 @@ export const FeedContainer = () => {
   const noteCount =
     order && !isOrderFetching && !isOrderError ? total : undefined;
 
-  // the outer element is the size container and not the scroll area, so a scrollbar
-  // that appears can't switch the layout back and forth
   return (
     <div className="@container-size h-full">
       <div ref={scrollRef} className="h-full overflow-y-auto">
@@ -198,12 +189,11 @@ export const FeedContainer = () => {
               {renderContent()}
             </div>
           </div>
-          {/* as tall as the page at most, then it scrolls by itself */}
           <aside
             aria-label="Search and filters"
             className="sticky top-0 hidden max-h-[100cqh] w-75 shrink-0 self-start overflow-y-auto pt-2 pr-4 pb-4 pl-1 @min-[900px]:block"
           >
-            <FeedFilterControls
+            <FeedFilterForm
               feedFilters={feedFilters}
               matchCount={isFiltered ? noteCount : undefined}
             />

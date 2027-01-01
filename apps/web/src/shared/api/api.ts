@@ -26,11 +26,13 @@ const baseQueryWithCookies: BaseQueryFn<
     if (!mutex.isLocked()) {
       const release = await mutex.acquire();
       try {
-        // a signal of its own: other requests wait for the refresh too, so it goes on
-        // when the request that started it is cancelled
+        const apiWithoutCancel = {
+          ...api,
+          signal: new AbortController().signal,
+        };
         const refreshResult = await baseQuery(
           { url: 'v1/auth/refresh', method: 'POST' },
-          { ...api, signal: new AbortController().signal },
+          apiWithoutCancel,
           {},
         );
 

@@ -4,7 +4,6 @@ import { Button } from '@/shared/components/ui/button';
 
 interface Props {
   title: string;
-  // without it, trying again would fail the same way
   onRetry?: () => void;
   secondButton?: { label: string; onClick: () => void };
 }

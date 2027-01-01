@@ -8,7 +8,6 @@ interface Props {
   onClearFilters: () => void;
 }
 
-/** Shows in place of the notes when the filters leave nothing to show */
 export const FeedFilterMessage = ({
   icon: Icon,
   title,

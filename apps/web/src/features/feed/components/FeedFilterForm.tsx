@@ -2,9 +2,9 @@ import { InfoIcon, SearchIcon } from 'lucide-react';
 import type { CSSProperties } from 'react';
 
 import { NOTE_TIER_STYLES } from '@/features/notes/const/notes.constants';
+import { formatNoteCount } from '@/features/notes/utils/notes.utils';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
-import { formatNoteCount } from '@/shared/utils/note.util';
 
 import {
   FEED_FILTER_TIERS,
@@ -16,11 +16,10 @@ import { FeedProjectFilter } from './FeedProjectFilter';
 
 interface Props {
   feedFilters: ReturnType<typeof useFeedFilters>;
-  // unset without filters and until the order has loaded
   matchCount?: number;
 }
 
-export const FeedFilterControls = ({ feedFilters, matchCount }: Props) => {
+export const FeedFilterForm = ({ feedFilters, matchCount }: Props) => {
   const {
     filters,
     isFiltered,
@@ -37,7 +36,6 @@ export const FeedFilterControls = ({ feedFilters, matchCount }: Props) => {
     <div className="flex flex-col gap-4">
       <div className="relative">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-        {/* not type="search": some browsers draw a clear button in it */}
         <Input
           type="text"
           value={searchText}

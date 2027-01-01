@@ -135,7 +135,7 @@ A new filter is one entry in each of these:
 | `apps/api/src/feed/feed.dto.ts` | the same field with its validation |
 | `apps/api/src/feed/feed.utils.ts` | one more condition in `buildFeedWhereSql` |
 | `apps/web/src/features/feed/const/feed.constants.ts` | its name in `FEED_FILTERS`, the same in the page's URL and in the request. Type checks fail without it |
-| `apps/web/src/features/feed/components/FeedFilterControls.tsx` | its control |
+| `apps/web/src/features/feed/components/FeedFilterForm.tsx` | its control |
 
 `feedFilters.utils.ts` reads the URL by these names. It changes only for a filter with a rule of its own, as `q` has: a blank one is off.
 
@@ -191,11 +191,15 @@ Tested: a slow response for older filters never shows, going back to earlier fil
 
 Rejected: a `key` on the whole feed (the note input would remount and lose its text), and moving the visit into a keyed child (the counter in the header sits above the note input, so the visit's state would have to travel back up).
 
-**Controls.** `FeedFilterControls` is rendered in the column and in the sheet and gets everything from `useFeedFilters`. The search field is `type="text"`, since `type="search"` draws a clear button of its own in some browsers. `FeedPage` becomes a `memo` component, so typing in a filter doesn't render every loaded page.
+**Controls.** `FeedFilterForm` is rendered in the column and in the sheet and gets everything from `useFeedFilters`. The search field is `type="text"`, since `type="search"` draws a clear button of its own in some browsers. `FeedPage` becomes a `memo` component, so typing in a filter doesn't render every loaded page.
 
-**The project's name** comes from the `projects` query, which runs only while a project is chosen or the list is open. While it loads, the control shows a placeholder bar. If it fails, the control says "Selected project".
+**The project's name** comes from the `projects` query, which runs only while a project is chosen or the list is open. While it loads, the control shows a placeholder bar. If it fails, the control says "Selected project". After a pick, the list closes in a transition, together with the router's new URL. Closed before it, the list would drop the projects, and the name would load once more.
 
-**The sheet** has the same phone rules as the card's picker: the bottom side, 90% of the height, and no focus on the search field. They move from `ProjectPicker` to `shared/components/SideSheetContent.tsx`, in a commit of its own that changes no behavior. Rejected: a copy, because the reason behind each of these lines is easy to lose.
+**The sheet** has the same phone rules as the card's picker: the bottom side, 90% of the height, and no focus on the search field, which would open the keyboard. They move from `ProjectPicker` to `shared/components/SideSheetContent.tsx`, in a commit of its own that changes no behavior. Rejected: a copy, because the reason behind each of these lines is easy to lose. `useIsMobile` is called in `SideSheetContent` and not in its children, which mount when the sheet opens: the hook returns false on its first render, so on a phone the sheet would start to open at the right.
+
+**The card's picker** requests the projects on each opening, also when the feed's project filter already holds them. It shows no rows until that request has finished, because replacing an old list would move them.
+
+**The session refresh** in `shared/api/api.ts` gets an abort signal of its own. Other requests wait for the refresh too, so it has to go on when a filter change cancels the request that started it.
 
 **Files** in `features/feed`:
 
@@ -203,7 +207,8 @@ Rejected: a `key` on the whole feed (the note input would remount and lose its t
 | --- | --- |
 | `utils/feedFilters.utils.ts` (new) | URL to filters and back, the number of filters on |
 | `hooks/useFeedFilters.ts` (new) | the filters from the URL, the search text with its timer, the changes and "Clear filters" |
-| `components/FeedFilterControls.tsx`, `FeedProjectFilter.tsx`, `FeedFilterSheet.tsx` (new) | the controls, the project control with its list, the button with the badge and its sheet |
+| `components/FeedFilterForm.tsx`, `FeedFilterSheet.tsx` (new) | the controls, the button with the badge and its sheet |
+| `components/FeedProjectFilter.tsx`, `FeedProjectFilterList.tsx`, `FeedProjectFilterRow.tsx` (new) | the project control, its list and one row of it |
 | `components/FeedFilterMessage.tsx` (new) | "No notes match" and "Project not found", each with "Clear filters" |
 | `components/FeedContainer.tsx`, `FeedPage.tsx`, `api/feed.api.ts`, `types/feed.types.ts`, `const/feed.constants.ts` | changed |
 
@@ -219,13 +224,13 @@ Rejected: a `key` on the whole feed (the note input would remount and lose its t
 export interface GetFeedOrderQueryParams {
   q?: string;
   tier?: NoteTier[];
-  // FeedNoProject or a project's id
   project?: string;
 }
 
-// both apps give their constant this type
 export type FeedNoProject = "none";
 ```
+
+`project` is `FeedNoProject` or a project's id. Both apps give their constant the type `FeedNoProject`.
 
 The web app sends the raw text of the URL, which can be invalid, so its own param type is `Partial<Record<keyof GetFeedOrderQueryParams, string>>`. The names stay tied to the shared type.
 

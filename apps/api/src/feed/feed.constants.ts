@@ -13,12 +13,6 @@ export const FEED_TIER_FACTOR: Record<NoteTier, number> = {
   D: 1,
 };
 
-/**
- * The longest keyword the feed can be filtered by, once trimmed
- */
 export const FEED_KEYWORD_MAX_LENGTH = 100;
 
-/**
- * The project filter's value for the notes that are in no project
- */
 export const FEED_NO_PROJECT: FeedNoProject = 'none';
