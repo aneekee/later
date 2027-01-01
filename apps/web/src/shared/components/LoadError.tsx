@@ -4,10 +4,11 @@ import { Button } from '@/shared/components/ui/button';
 
 interface Props {
   title: string;
-  onRetry: () => void;
+  onRetry?: () => void;
+  secondButton?: { label: string; onClick: () => void };
 }
 
-export const LoadError = ({ title, onRetry }: Props) => {
+export const LoadError = ({ title, onRetry, secondButton }: Props) => {
   return (
     <div className="flex flex-1 items-center justify-center p-6">
       <div className="flex max-w-xs flex-col items-center gap-4 text-center">
@@ -16,14 +17,25 @@ export const LoadError = ({ title, onRetry }: Props) => {
         </div>
         <div className="space-y-1.5">
           <h3 className="text-sm font-medium text-foreground">{title}</h3>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            Please check your connection and try again.
-          </p>
+          {onRetry && (
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Please check your connection and try again.
+            </p>
+          )}
         </div>
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          <RefreshCw className="size-4" />
-          Try again
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          {onRetry && (
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              <RefreshCw className="size-4" />
+              Try again
+            </Button>
+          )}
+          {secondButton && (
+            <Button variant="outline" size="sm" onClick={secondButton.onClick}>
+              {secondButton.label}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

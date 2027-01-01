@@ -26,9 +26,13 @@ const baseQueryWithCookies: BaseQueryFn<
     if (!mutex.isLocked()) {
       const release = await mutex.acquire();
       try {
+        const apiWithoutCancel = {
+          ...api,
+          signal: new AbortController().signal,
+        };
         const refreshResult = await baseQuery(
           { url: 'v1/auth/refresh', method: 'POST' },
-          api,
+          apiWithoutCancel,
           {},
         );
 

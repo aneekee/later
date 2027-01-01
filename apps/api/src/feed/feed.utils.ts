@@ -1,15 +1,63 @@
+import type { GetFeedOrderQueryParams } from '@later/types';
+
 import { Prisma } from 'generated/prisma/client';
 
-import { FEED_TIER_FACTOR } from './feed.constants';
+import { FEED_NO_PROJECT, FEED_TIER_FACTOR } from './feed.constants';
+
+function escapeLikeWildcards(text: string) {
+  return text.replace(/[\\%_]/g, '\\$&');
+}
+
+function buildKeywordSql(keyword: string): Prisma.Sql {
+  const wordConditions = keyword.split(/\s+/).map((word) => {
+    const pattern = `%${escapeLikeWildcards(word)}%`;
+    return Prisma.sql`t.content ILIKE ${pattern}`;
+  });
+
+  return Prisma.sql`
+    EXISTS (
+      SELECT 1 FROM text_notes t
+      WHERE t.note_id = n.id AND ${Prisma.join(wordConditions, ' AND ')}
+    )
+  `;
+}
+
+function buildProjectSql(project: string): Prisma.Sql {
+  if (project === FEED_NO_PROJECT) {
+    return Prisma.sql`
+      NOT EXISTS (SELECT 1 FROM note_projects np WHERE np.note_id = n.id)
+    `;
+  }
+
+  return Prisma.sql`
+    EXISTS (
+      SELECT 1 FROM note_projects np
+      WHERE np.note_id = n.id AND np.project_id = ${project}
+    )
+  `;
+}
 
 /**
- * The notes the feed ranks: all of the user's notes.
+ * The notes the feed ranks: the user's notes that match every filter that is on.
  * Expects `notes n`
  */
-export function buildFeedWhereSql(userId: string): Prisma.Sql {
-  return Prisma.sql`
-    WHERE n.user_id = ${userId}
-  `;
+export function buildFeedWhereSql(
+  userId: string,
+  filters: GetFeedOrderQueryParams,
+): Prisma.Sql {
+  const conditions = [Prisma.sql`n.user_id = ${userId}`];
+
+  if (filters.q) {
+    conditions.push(buildKeywordSql(filters.q));
+  }
+  if (filters.tier) {
+    conditions.push(Prisma.sql`n.tier::text IN (${Prisma.join(filters.tier)})`);
+  }
+  if (filters.project) {
+    conditions.push(buildProjectSql(filters.project));
+  }
+
+  return Prisma.sql`WHERE ${Prisma.join(conditions, ' AND ')}`;
 }
 
 /**

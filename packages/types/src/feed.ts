@@ -1,6 +1,15 @@
+import type { NoteTier } from "./notes";
 import type { BaseSuccessResponse } from "./shared";
 
 // get feed order
+
+export interface GetFeedOrderQueryParams {
+  q?: string;
+  tier?: NoteTier[];
+  project?: string;
+}
+
+export type FeedNoProject = "none";
 
 export type FeedOrder = {
   ids: string[];

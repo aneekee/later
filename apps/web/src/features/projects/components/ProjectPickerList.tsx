@@ -37,14 +37,17 @@ export const ProjectPickerList = ({
   // shown at once, the card's chips follow when its note is loaded again
   const [tickedIds, setTickedIds] = useState(firstIds);
 
-  const { data, isError, isFetching, refetch } = useProjectsQuery(undefined);
+  const { data, isError, isFetching, fulfilledTimeStamp, refetch } =
+    useProjectsQuery(undefined, { refetchOnMountOrArgChange: true });
+  const [timeStampAtOpening] = useState(fulfilledTimeStamp);
+  const isLoadedSinceOpening = fulfilledTimeStamp !== timeStampAtOpening;
   const [setNoteProject] = useSetNoteProjectMutation();
   const [createProject, { isLoading: isCreating }] = useCreateProjectMutation();
   const { displayErrorToast } = useDisplayErrorToast();
 
   // a created project shows once the list is loaded again
   const isBusy = isCreating || isFetching;
-  const projects = data?.data?.items;
+  const projects = isLoadedSinceOpening ? data?.data?.items : undefined;
 
   const name = search.trim();
   const lowerName = name.toLowerCase();

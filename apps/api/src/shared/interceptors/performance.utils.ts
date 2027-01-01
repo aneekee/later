@@ -23,5 +23,11 @@ export const getRequestPerformanceAnalyticsData = (
     );
   }
 
+  const keyword = urlObj.searchParams.get('q');
+  if (keyword !== null) {
+    delete params.q;
+    params.qLength = String(keyword.length);
+  }
+
   return { target, params };
 };

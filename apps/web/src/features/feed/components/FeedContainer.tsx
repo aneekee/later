@@ -1,5 +1,6 @@
 import { skipToken } from '@reduxjs/toolkit/query/react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { LayersIcon, SearchXIcon } from 'lucide-react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { useNotesQuery } from '@/features/notes/api/notes.api';
 import { NoteInput } from '@/features/notes/components/NoteInput';
@@ -7,10 +8,14 @@ import { LoadError } from '@/shared/components/LoadError';
 import { Spinner } from '@/shared/components/ui/spinner';
 
 import { useFeedOrderQuery } from '../api/feed.api';
+import { useFeedFilters } from '../hooks/useFeedFilters';
 import { useFeedScrollCounter } from '../hooks/useFeedScrollCounter';
 import { splitIntoPages } from '../utils/feed.utils';
 import { FeedEmpty } from './FeedEmpty';
 import { FeedEnd } from './FeedEnd';
+import { FeedFilterForm } from './FeedFilterForm';
+import { FeedFilterMessage } from './FeedFilterMessage';
+import { FeedFilterSheet } from './FeedFilterSheet';
 import { FeedLoadMoreError } from './FeedLoadMoreError';
 import { FeedPage } from './FeedPage';
 import { FeedScrollCounter } from './FeedScrollCounter';
@@ -19,15 +24,24 @@ import { FeedSkeleton } from './FeedSkeleton';
 
 export const FeedContainer = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const feedFilters = useFeedFilters();
+  const { filters, isFiltered, clearFilters } = feedFilters;
+  const filtersKey = JSON.stringify(filters);
+
   // the pages requested in this visit
-  const [pageCount, setPageCount] = useState(1);
+  const [visit, setVisit] = useState({ filtersKey, pageCount: 1 });
+  if (visit.filtersKey !== filtersKey) {
+    setVisit({ filtersKey, pageCount: 1 });
+  }
+  const { pageCount } = visit;
 
   const {
-    data: order,
+    currentData: order,
     isFetching: isOrderFetching,
     isError: isOrderError,
+    error: orderError,
     refetch: refetchOrder,
-  } = useFeedOrderQuery(undefined);
+  } = useFeedOrderQuery(filters, { refetchOnMountOrArgChange: true });
 
   const ids = order?.data?.ids;
   const pages = useMemo(() => splitIntoPages(ids ?? []), [ids]);
@@ -53,28 +67,63 @@ export const FeedContainer = () => {
     loadedCount: loadedPages.flat().length,
   });
 
+  useLayoutEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [filtersKey]);
+
   const onStartOver = () => {
     scrollRef.current?.scrollTo({ top: 0 });
-    setPageCount(1);
+    setVisit({ filtersKey, pageCount: 1 });
     void refetchOrder();
   };
 
   const onSentinelVisible = useCallback(() => {
-    setPageCount((count) => count + 1);
-  }, []);
+    setVisit((current) =>
+      current.filtersKey === filtersKey
+        ? { ...current, pageCount: current.pageCount + 1 }
+        : current,
+    );
+  }, [filtersKey]);
 
   const renderContent = () => {
     if (isOrderError) {
+      const status = 'status' in orderError ? orderError.status : undefined;
+
+      if (filters.project !== undefined && status === 403) {
+        return (
+          <FeedFilterMessage
+            icon={LayersIcon}
+            title="Project not found"
+            onClearFilters={clearFilters}
+          />
+        );
+      }
+
+      const isInvalidFilter = isFiltered && status === 400;
+
       return (
         <LoadError
           title="Failed to load the feed"
-          onRetry={() => void refetchOrder()}
+          onRetry={isInvalidFilter ? undefined : () => void refetchOrder()}
+          secondButton={
+            isFiltered
+              ? { label: 'Clear filters', onClick: clearFilters }
+              : undefined
+          }
         />
       );
     }
 
     if (order && !isOrderFetching && !total) {
-      return <FeedEmpty />;
+      return isFiltered ? (
+        <FeedFilterMessage
+          icon={SearchXIcon}
+          title="No notes match"
+          onClearFilters={clearFilters}
+        />
+      ) : (
+        <FeedEmpty />
+      );
     }
 
     if (isNotesError && !hasPages) {
@@ -94,7 +143,7 @@ export const FeedContainer = () => {
       <>
         <div ref={cardsRef} className="flex flex-col gap-3">
           {loadedPages.map((ids) => (
-            <FeedPage key={ids[0]} ids={ids} />
+            <FeedPage key={ids[0]} ids={ids} isFiltered={isFiltered} />
           ))}
         </div>
         {!lastPage && !isNotesError && (
@@ -115,20 +164,40 @@ export const FeedContainer = () => {
     );
   };
 
+  const noteCount =
+    order && !isOrderFetching && !isOrderError ? total : undefined;
+
   return (
-    <div ref={scrollRef} className="h-full overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-150 flex-col">
-        <header className="sticky top-0 z-10 flex shrink-0 flex-col bg-background/80 px-3 pb-3 backdrop-blur md:px-4">
-          <div className="flex h-12 items-center justify-between gap-3 px-1 md:px-0">
-            <h1 className="text-lg font-semibold">Feed</h1>
-            {hasPages ? (
-              <FeedScrollCounter scrolled={scrolled} total={total} />
-            ) : null}
+    <div className="@container-size h-full">
+      <div ref={scrollRef} className="h-full overflow-y-auto">
+        <div className="flex min-h-full justify-center">
+          <div className="flex w-full max-w-150 min-w-0 flex-col">
+            <header className="sticky top-0 z-10 flex shrink-0 flex-col bg-background/80 px-3 pb-3 backdrop-blur md:px-4">
+              <div className="flex h-12 items-center justify-between gap-3 px-1 md:px-0">
+                <h1 className="text-lg font-semibold">Feed</h1>
+                {hasPages ? (
+                  <FeedScrollCounter scrolled={scrolled} total={total} />
+                ) : null}
+                <FeedFilterSheet
+                  feedFilters={feedFilters}
+                  noteCount={noteCount}
+                />
+              </div>
+              <NoteInput />
+            </header>
+            <div className="flex flex-1 flex-col gap-3 px-3 pt-1 pb-3 md:px-4">
+              {renderContent()}
+            </div>
           </div>
-          <NoteInput />
-        </header>
-        <div className="flex flex-1 flex-col gap-3 px-3 pt-1 pb-3 md:px-4">
-          {renderContent()}
+          <aside
+            aria-label="Search and filters"
+            className="sticky top-0 hidden max-h-[100cqh] w-75 shrink-0 self-start overflow-y-auto pt-2 pr-4 pb-4 pl-1 @min-[900px]:block"
+          >
+            <FeedFilterForm
+              feedFilters={feedFilters}
+              matchCount={isFiltered ? noteCount : undefined}
+            />
+          </aside>
         </div>
       </div>
     </div>

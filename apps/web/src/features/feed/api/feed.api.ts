@@ -5,16 +5,17 @@ import type {
 
 import { api } from '@/shared/api/api';
 
-import type { MarkNotesSeenParams } from '../types/feed.types';
+import type { FeedFilters, MarkNotesSeenParams } from '../types/feed.types';
 
 export const feedApiEndpoints = api.injectEndpoints({
   endpoints: (builder) => ({
-    // no tags: fetching it again starts a new visit, so only opening the page
-    // and "Start over" may do it
-    feedOrder: builder.query<GetFeedOrderSuccessResponse, undefined>({
-      query: () => ({
+    // no tags: fetching it again starts a new visit, so only opening the page,
+    // a filter change, "Start over" and the retry button may do it
+    feedOrder: builder.query<GetFeedOrderSuccessResponse, FeedFilters>({
+      query: (filters) => ({
         url: 'v1/feed/notes/order',
         method: 'GET',
+        params: filters,
       }),
     }),
 

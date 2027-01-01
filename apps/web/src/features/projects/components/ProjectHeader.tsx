@@ -3,9 +3,9 @@ import { useState } from 'react';
 
 import type { NoteEntity, ProjectEntity } from '@later/types';
 
+import { formatNoteCount } from '@/features/notes/utils/notes.utils';
 import { Button } from '@/shared/components/ui/button';
 
-import { formatNoteCount } from '../utils/projects.utils';
 import { DeleteProjectDialog } from './DeleteProjectDialog';
 import { ProjectRenameForm } from './ProjectRenameForm';
 
