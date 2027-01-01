@@ -219,6 +219,7 @@
     "react/globals": "error",
     "react/immutability": "error",
     "react/incompatible-library": "warn",
+    "react/no-multi-comp": "error",
     "react/only-export-components": [
       "error",
       {
@@ -252,6 +253,7 @@
     {
       "files": ["src/shared/components/ui/**/*.{ts,tsx}"],
       "rules": {
+        "react/no-multi-comp": "off",
         "react/only-export-components": [
           "warn",
           {
